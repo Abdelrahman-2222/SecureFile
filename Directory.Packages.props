@@ -17,7 +17,7 @@
     <!-- MVVM helpers from Microsoft (ADR-08): ObservableObject, RelayCommand, source generators. -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <!-- Cross-platform UI for the macOS and Linux windows (Stage 7, bonus). One version for all Avalonia packages. -->
-    <PackageVersion Include="Avalonia" Version="12.2.0" />
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.0" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.0" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
