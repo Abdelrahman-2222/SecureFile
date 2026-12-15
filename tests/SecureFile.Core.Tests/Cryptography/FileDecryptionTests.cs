@@ -336,10 +336,18 @@ public sealed class FileDecryptionTests : IDisposable
         // 1,000,000 iterations take about 0.7 s, so a cancel after 50 ms lands while PBKDF2 is running.
         string encrypted = await EncryptAsync(new byte[100], iterations: 1_000_000);
         using var cancellation = new CancellationTokenSource();
-        cancellation.CancelAfter(TimeSpan.FromMilliseconds(50));
+        // A thread of its own, not CancelAfter: CancelAfter's timer runs on the thread pool, which parallel tests can keep
+        // busy until PBKDF2 has finished, so the cancel came too late now and then.
+        var canceller = new Thread(() =>
+        {
+            Thread.Sleep(50);
+            cancellation.Cancel();
+        });
+        canceller.Start();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => _service.DecryptAsync(encrypted, OutputPath(), Password, overwriteExisting: false, cancellationToken: cancellation.Token));
+        canceller.Join(); // the cancel has run before the token source is disposed
 
         Assert.Equal([EncryptedName], FileNamesInFolder());
     }
