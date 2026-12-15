@@ -37,6 +37,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Command line: after encrypting it said "Your original file was not changed", which some read as "it is protected
   now". It now says the unencrypted original is still there, as the windows do.
 - Two key-derivation cancel tests failed now and then under parallel load; they cancel from a thread of their own.
+- Tests: about one full run in two failed on a PC with Kaspersky, whose System Watcher leaves backup copies of temp
+  files in the test folders. The "nothing left behind" checks now leave out exactly those copies (backlog C4).
 
 ### Security
 

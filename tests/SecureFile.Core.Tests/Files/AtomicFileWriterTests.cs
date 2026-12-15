@@ -1,4 +1,5 @@
 using SecureFile.Core.Files;
+using SecureFile.TestSupport;
 
 namespace SecureFile.Core.Tests.Files;
 
@@ -12,12 +13,12 @@ public sealed class AtomicFileWriterTests : IDisposable
 
     public void Dispose()
     {
-        foreach (FileInfo file in _folder.GetFiles())
+        foreach (FileInfo file in AntivirusBackupCopies.FilesIn(_folder))
         {
             file.Attributes = FileAttributes.Normal; // a read-only test file would block the folder delete
         }
 
-        _folder.Delete(recursive: true);
+        AntivirusBackupCopies.DeleteFolder(_folder);
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public sealed class AtomicFileWriterTests : IDisposable
 
         await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive, _ =>
         {
-            tempWasHidden = _folder.GetFiles().Single().Attributes.HasFlag(FileAttributes.Hidden);
+            tempWasHidden = AntivirusBackupCopies.FilesIn(_folder).Single().Attributes.HasFlag(FileAttributes.Hidden);
             return Task.CompletedTask;
         });
 
@@ -120,7 +121,7 @@ public sealed class AtomicFileWriterTests : IDisposable
 
         await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive: true, _ =>
         {
-            tempMode = File.GetUnixFileMode(_folder.GetFiles().Single().FullName);
+            tempMode = File.GetUnixFileMode(AntivirusBackupCopies.FilesIn(_folder).Single().FullName);
             return Task.CompletedTask;
         });
 
@@ -141,7 +142,7 @@ public sealed class AtomicFileWriterTests : IDisposable
 
         await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive, _ =>
         {
-            tempWasOwnerOnly = IsOwnerOnly(_folder.GetFiles().Single());
+            tempWasOwnerOnly = IsOwnerOnly(AntivirusBackupCopies.FilesIn(_folder).Single());
             return Task.CompletedTask;
         });
 
@@ -161,12 +162,22 @@ public sealed class AtomicFileWriterTests : IDisposable
             () => AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive: true, async stream =>
             {
                 await stream.WriteAsync(new byte[] { 1, 2, 3 }, Ct);
-                File.SetAttributes(_folder.GetFiles().Single().FullName, FileAttributes.ReadOnly | FileAttributes.Hidden);
+                File.SetAttributes(AntivirusBackupCopies.FilesIn(_folder).Single().FullName, FileAttributes.ReadOnly | FileAttributes.Hidden);
                 throw new InvalidOperationException("writer failed");
             }));
 
-        FileInfo leftover = Assert.Single(_folder.GetFiles());
+        FileInfo leftover = Assert.Single(AntivirusBackupCopies.FilesIn(_folder));
         Assert.Equal(0, leftover.Length);
+    }
+
+    [Fact]
+    public void AntivirusBackupCopies_OurOwnTempName_IsNeverLeftOut()
+    {
+        // The "nothing left behind" checks skip the antivirus copy; they must never skip a temp file the app left.
+        string ownTempName = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder("output.bin")));
+
+        Assert.False(AntivirusBackupCopies.IsBackupCopy(ownTempName));
+        Assert.True(AntivirusBackupCopies.IsBackupCopy(ownTempName.ToUpperInvariant() + ".tmp"));
     }
 
     [Fact]
@@ -400,6 +411,6 @@ public sealed class AtomicFileWriterTests : IDisposable
 
     private string[] FileNamesInFolder()
     {
-        return [.. _folder.GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];
+        return [.. AntivirusBackupCopies.FilesIn(_folder).Select(file => file.Name).Order(StringComparer.Ordinal)];
     }
 }

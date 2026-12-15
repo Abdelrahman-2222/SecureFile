@@ -15,4 +15,9 @@
     <ProjectReference Include="..\..\src\SecureFile.Presentation\SecureFile.Presentation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Leaves antivirus backup copies out of "nothing left behind" checks; shared with the Core tests. -->
+    <Compile Include="..\Shared\AntivirusBackupCopies.cs" Link="Shared\AntivirusBackupCopies.cs" />
+  </ItemGroup>
+
 </Project>

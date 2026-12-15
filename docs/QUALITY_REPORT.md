@@ -262,8 +262,8 @@ before the rename. That is now written down as "verify-then-commit"; an extra HM
 
 ### Known limits
 
-- **Antivirus (Kaspersky):** it scans every write, makes backup copies of temp files in test folders (about 1 full test
-  run in 4 fails here with a different `...LeavesNothing` test; re-run) and it kills the test program for the 4.5 GiB
+- **Antivirus (Kaspersky):** it scans every write, makes backup copies of temp files in test folders (the tests now
+  leave out exactly those copies, backlog C4) and it kills the test program for the 4.5 GiB
   run (T-27 is blocked; only 1 GiB is measured). The benchmark, startup and memory scripts ran without being killed.
 - **Unsigned binaries:** SmartScreen and antivirus warnings; hash-only integrity (Stage 6 decision).
 - **Linux and macOS command-line binaries** were built and sized but never run on those systems (backlog C2).

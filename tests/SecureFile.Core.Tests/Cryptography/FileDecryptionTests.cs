@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using SecureFile.Core.Cryptography;
+using SecureFile.TestSupport;
 
 namespace SecureFile.Core.Tests.Cryptography;
 
@@ -21,7 +22,7 @@ public sealed class FileDecryptionTests : IDisposable
 
     public void Dispose()
     {
-        _folder.Delete(recursive: true);
+        AntivirusBackupCopies.DeleteFolder(_folder);
     }
 
     // ---- Round trip ------------------------------------------------------------------------------------------------
@@ -92,7 +93,7 @@ public sealed class FileDecryptionTests : IDisposable
         Assert.SkipUnless(OperatingSystem.IsWindows(), "The hidden attribute is set on Windows only; elsewhere the dot-name hides it.");
         string encrypted = await EncryptAsync(new byte[100]);
         bool tempWasHidden = false;
-        var progress = new RecordingProgress(_ => tempWasHidden = _folder.GetFiles(".~*").Single().Attributes.HasFlag(FileAttributes.Hidden));
+        var progress = new RecordingProgress(_ => tempWasHidden = AntivirusBackupCopies.FilesIn(_folder, ".~*").Single().Attributes.HasFlag(FileAttributes.Hidden));
 
         await _service.DecryptAsync(encrypted, OutputPath(), Password, overwriteExisting: false, progress, Ct);
 
@@ -417,6 +418,6 @@ public sealed class FileDecryptionTests : IDisposable
 
     private string[] FileNamesInFolder()
     {
-        return [.. _folder.GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];
+        return [.. AntivirusBackupCopies.FilesIn(_folder).Select(file => file.Name).Order(StringComparer.Ordinal)];
     }
 }

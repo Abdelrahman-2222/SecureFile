@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using SecureFile.Core.Cryptography;
+using SecureFile.TestSupport;
 
 namespace SecureFile.Core.Tests.Cryptography;
 
@@ -27,7 +28,7 @@ public sealed class FileEncryptionServiceTests : IDisposable
 
     public void Dispose()
     {
-        _folder.Delete(recursive: true);
+        AntivirusBackupCopies.DeleteFolder(_folder);
     }
 
     // ---- Correct output ------------------------------------------------------------------------------------------
@@ -452,6 +453,6 @@ public sealed class FileEncryptionServiceTests : IDisposable
 
     private string[] FileNamesInFolder()
     {
-        return [.. _folder.GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];
+        return [.. AntivirusBackupCopies.FilesIn(_folder).Select(file => file.Name).Order(StringComparer.Ordinal)];
     }
 }
