@@ -234,6 +234,41 @@ public sealed class AtomicFileWriterTests : IDisposable
     }
 
     [Fact]
+    public void CreateTempFilePath_LongChineseName_StaysWithin255Utf8Bytes()
+    {
+        string name = new string('文', 80) + ".pdf.enc"; // 248 UTF-8 bytes: a valid name on ext4 and APFS
+
+        string tempName = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder(name)));
+
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(tempName) <= 255, $"{System.Text.Encoding.UTF8.GetByteCount(tempName)} bytes");
+        Assert.StartsWith(".~" + new string('文', 76) + ".", tempName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CreateTempFilePath_ByteCutWouldSplitAnEmoji_CutsBeforeIt()
+    {
+        // 74 Chinese characters (222 bytes) and one emoji (4 bytes) fit in 229 bytes; half of the next emoji would too
+        // (a lone half counts 3 bytes), so the byte cut lands inside it unless it backs off.
+        string kept = new string('文', 74) + "\U0001F600";
+        string name = kept + "\U0001F600\U0001F600";
+
+        string namePart = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder(name)))[2..];
+        namePart = namePart[..namePart.IndexOf('.', StringComparison.Ordinal)];
+
+        Assert.Equal(kept, namePart);
+    }
+
+    [Fact]
+    public async Task WriteAsync_LongChineseOutputName_WritesTheFile()
+    {
+        string output = PathInFolder(new string('文', 80) + ".pdf.enc");
+
+        await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive: false, stream => stream.WriteAsync(new byte[] { 7 }, Ct).AsTask());
+
+        Assert.Equal([7], await File.ReadAllBytesAsync(output, Ct));
+    }
+
+    [Fact]
     public void CreateTempFilePath_DriveRoot_ThrowsArgumentException()
     {
         string root = Path.GetPathRoot(_folder.FullName)!;
