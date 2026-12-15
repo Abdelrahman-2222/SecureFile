@@ -8,7 +8,7 @@ namespace SecureFile.Presentation.Main;
 public sealed partial class MainViewModel
 {
     /// <summary>
-    /// Shows the first of the dropped files, like <see cref="OpenFileCommand"/>, and says so when several were dropped.
+    /// Shows the first of the dropped files, as Browse would, and says so when several were dropped.
     /// </summary>
     /// <param name="paths">The full paths of everything dropped; <see langword="null"/> or empty is ignored.</param>
     /// <returns>A task that completes when the details are shown.</returns>

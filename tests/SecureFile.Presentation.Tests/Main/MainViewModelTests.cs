@@ -479,7 +479,7 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
         _detailsReader.ExceptionToThrow = new FileNotFoundException();
 
-        await viewModel.OpenFileCommand.ExecuteAsync(Path.Combine(Path.GetTempPath(), "gone.bin"));
+        await viewModel.OpenFilesCommand.ExecuteAsync([Path.Combine(Path.GetTempPath(), "gone.bin")]);
 
         Assert.Equal(MainViewState.Failed, viewModel.State);
         Assert.Equal(InputPath, viewModel.SelectedFile?.FullPath); // the good file stays, with the message about the bad drop
@@ -559,7 +559,7 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = CreateViewModel();
         Assert.Null(viewModel.FileCardToolTip);
 
-        await viewModel.OpenFileCommand.ExecuteAsync(InputPath);
+        await viewModel.OpenFilesCommand.ExecuteAsync([InputPath]);
 
         Assert.StartsWith(Path.GetFileName(InputPath), viewModel.FileCardToolTip, StringComparison.Ordinal);
     }
@@ -841,7 +841,6 @@ public sealed class MainViewModelTests
         Assert.True(viewModel.IsFileDialogOpen);
         Assert.False(viewModel.CanEditInputs);
         Assert.False(viewModel.BrowseCommand.CanExecute(null));
-        Assert.False(viewModel.OpenFileCommand.CanExecute(InputPath));
         Assert.False(viewModel.OpenFilesCommand.CanExecute(null)); // the windows show no copy cursor while busy (item 12)
         Assert.False(viewModel.DecryptCommand.CanExecute(null));
         viewModel.Password = "x"; // a dialog that does not block the window (Linux portal) let the user type
@@ -1013,7 +1012,7 @@ public sealed class MainViewModelTests
     {
         MainViewModel viewModel = CreateViewModel();
 
-        await viewModel.OpenFileCommand.ExecuteAsync(InputPath);
+        await viewModel.OpenFilesCommand.ExecuteAsync([InputPath]);
 
         Assert.Equal(MainViewState.FileSelected, viewModel.State);
         Assert.Equal(InputPath, viewModel.SelectedFile?.FullPath);
@@ -1025,7 +1024,7 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = CreateViewModel();
         _detailsReader.ExceptionToThrow = new UnauthorizedAccessException();
 
-        await viewModel.OpenFileCommand.ExecuteAsync(InputPath);
+        await viewModel.OpenFilesCommand.ExecuteAsync([InputPath]);
 
         Assert.Equal(MainViewState.Failed, viewModel.State);
         Assert.Null(viewModel.SelectedFile);
@@ -1149,7 +1148,7 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
         _dialogs.SaveResult = InputPath + ".enc";
         await viewModel.EncryptCommand.ExecuteAsync(null);
-        await viewModel.OpenFileCommand.ExecuteAsync(InputPath);
+        await viewModel.OpenFilesCommand.ExecuteAsync([InputPath]);
         viewModel.Password = ValidPassword;
         viewModel.ConfirmPassword = ValidPassword;
         _encryption.ExceptionToThrow = new IOException("disk gone");
@@ -1187,7 +1186,7 @@ public sealed class MainViewModelTests
     {
         MainViewModel viewModel = CreateViewModel();
 
-        await viewModel.OpenFileCommand.ExecuteAsync(string.Empty);
+        await viewModel.OpenFilesCommand.ExecuteAsync([string.Empty]);
 
         Assert.Null(viewModel.SelectedFile);
         Assert.Equal(MainViewState.NoFile, viewModel.State);

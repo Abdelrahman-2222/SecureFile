@@ -90,7 +90,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Gets the current state; it decides which commands can run (see <see cref="MainViewState"/>).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy), nameof(CanEditInputs), nameof(IsSucceeded), nameof(IsFailed), nameof(IsProgressIndeterminate))]
-    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFileCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand), nameof(OpenFolderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand), nameof(OpenFolderCommand))]
     public partial MainViewState State { get; private set; } = MainViewState.NoFile;
 
     /// <summary>Gets the details of the chosen file, or <see langword="null"/> when no file is chosen.</summary>
@@ -132,7 +132,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </remarks>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditInputs))]
-    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFileCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand))]
     public partial bool IsFileDialogOpen { get; private set; }
 
     /// <summary>Gets a value indicating whether the last operation succeeded (the window shows the result panel).</summary>
@@ -176,17 +176,6 @@ public sealed partial class MainViewModel : ObservableObject
         {
             await LoadFileAsync(path).ConfigureAwait(true);
         }
-    }
-
-    /// <summary>Shows the details of a file dropped onto the window (the same as choosing it with Browse).</summary>
-    /// <param name="path">The full path of the dropped file; <see langword="null"/> or empty is ignored.</param>
-    /// <returns>A task that completes when the details are shown.</returns>
-    [RelayCommand(CanExecute = nameof(CanBrowse))]
-    private Task OpenFileAsync(string? path)
-    {
-        return string.IsNullOrEmpty(path)
-            ? Task.CompletedTask
-            : RunGuardedAsync(() => LoadFileAsync(path));
     }
 
     /// <summary>
