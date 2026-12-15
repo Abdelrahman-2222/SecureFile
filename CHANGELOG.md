@@ -16,6 +16,32 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Every document brought in line with the `v0.1.0-beta3` release and the merged Stage 9.1-9.3 work (README, RELEASING,
   BETA_README, FINAL_GUIDE, plan rows, hand-off).
+- Audit refactor (planned for `v0.1.0-beta4`), no new features:
+  - Presentation and CLI share one copy of the suggested result names, the same-file check, the password checks and
+    messages (`OutputPaths`, `PasswordRules`) and the cancel message.
+  - `MainViewModel` is split into partial files for the password, the progress and the status texts.
+  - The unused `OpenFileCommand` is removed; both windows drop files through `OpenFilesCommand`.
+  - The safety-net close decision (fatal error, second error within 5 s) is one `SafetyNetPolicy` used by both apps.
+  - The Encrypt and Decrypt tooltips and the focus-after-state table moved from both windows into the ViewModel.
+  - Stale comments corrected across Core, Presentation, CLI, Avalonia and WPF.
+
+### Fixed
+
+- Saving a file with a long non-Latin name (for example Chinese or Arabic) failed on Linux and macOS: the temporary
+  name could pass the 255-byte limit. It is now cut to fit 255 UTF-8 bytes, never in the middle of an emoji.
+- A predictable run that turns round (`4565432`) was counted one character short, so some weak passwords were not
+  flagged.
+- A file held open by another program showed the generic I/O message on Linux and macOS (error 11 or 35); it now says
+  the file is in use.
+- WPF: a second unexpected error while the "must close" message was open stacked another message and shutdown.
+- Two key-derivation cancel tests failed now and then under parallel load; they cancel from a thread of their own.
+
+### Security
+
+- WPF: "Open folder" started `explorer.exe` by its bare name, which Windows looks for in the current folder and on PATH
+  first (CWE-427). It now starts it from the Windows folder.
+- WPF: the plain-text password boxes used for "Show password" are emptied while the password is hidden, instead of
+  keeping it as a string (review UI-3).
 
 ## [0.1.0-beta3] - 2026-11-25
 
