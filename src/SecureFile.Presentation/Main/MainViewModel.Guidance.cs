@@ -2,6 +2,7 @@ using System.Globalization;
 using SecureFile.Core.Cryptography;
 using SecureFile.Core.Files;
 using SecureFile.Core.Passwords;
+using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Presentation.Main;
 
@@ -38,7 +39,7 @@ public sealed partial class MainViewModel
     private string DecryptGuidance()
     {
         return Password.Length == 0
-            ? "Enter the password that was used to encrypt this file."
+            ? EnterExistingPasswordText
             : "Ready. Choose Decrypt file.";
     }
 
@@ -53,12 +54,12 @@ public sealed partial class MainViewModel
 
         if (Password.Length < PasswordStrengthEvaluator.MinimumLength)
         {
-            return string.Create(CultureInfo.CurrentCulture, $"The password is too short: use at least {PasswordStrengthEvaluator.MinimumLength} characters.");
+            return PasswordRules.TooShortMessage;
         }
 
         if (ConfirmPassword.Length == 0)
         {
-            return "Type the password again to confirm it.";
+            return ConfirmAgainText;
         }
 
         return PasswordsMatch ? ReadyToEncryptGuidance() : "The two passwords are not the same yet.";

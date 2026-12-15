@@ -9,6 +9,12 @@ namespace SecureFile.Presentation.Main;
 /// <remarks>A part of <see cref="MainViewModel"/> in its own file, only to keep each file small.</remarks>
 public sealed partial class MainViewModel
 {
+    /// <summary>The prompt for the password of a file that is already encrypted (the hint and the guidance line).</summary>
+    private const string EnterExistingPasswordText = "Enter the password that was used to encrypt this file.";
+
+    /// <summary>The prompt to type a new password a second time (the line under the confirm box and the guidance line).</summary>
+    private const string ConfirmAgainText = "Type the password again to confirm it.";
+
     /// <summary>Gets a value indicating whether the password and its confirmation are the same (and not empty).</summary>
     public bool PasswordsMatch => Password.Length > 0 && string.Equals(Password, ConfirmPassword, StringComparison.Ordinal);
 
@@ -18,7 +24,7 @@ public sealed partial class MainViewModel
     /// encrypted the user is entering an old password, so the note says which one instead.
     /// </remarks>
     public string PasswordHint => IsDecrypting
-        ? "Enter the password that was used to encrypt this file."
+        ? EnterExistingPasswordText
         : "If you forget this password, the file cannot be recovered. Nobody can reset it.";
 
     /// <summary>Gets or sets the password typed by the user. Spaces count as characters and are never trimmed.</summary>
@@ -64,7 +70,7 @@ public sealed partial class MainViewModel
     /// <summary>Gets the line under the confirm box: "match", "don't match", or a prompt to type it again; empty while there is nothing to say.</summary>
     public string PasswordMatchText => ConfirmPassword.Length > 0
         ? (PasswordsMatch ? "Passwords match." : "Passwords don't match yet.")
-        : Password.Length >= PasswordStrengthEvaluator.MinimumLength ? "Type the password again to confirm it." : string.Empty;
+        : Password.Length >= PasswordStrengthEvaluator.MinimumLength ? ConfirmAgainText : string.Empty;
 
     /// <summary>Gets a value indicating whether a confirmation was started and differs from the password (the window colours the line red).</summary>
     public bool IsPasswordMismatch => ConfirmPassword.Length > 0 && !PasswordsMatch;

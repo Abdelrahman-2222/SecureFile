@@ -337,8 +337,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </remarks>
     private void ShowCancelled(OperationCanceledException exception)
     {
-        ClearProgress();
-        State = SelectedFile is null ? MainViewState.NoFile : MainViewState.FileSelected;
+        ResetToIdle();
         StatusMessage = ErrorMessageProvider.GetMessage(exception);
     }
 
