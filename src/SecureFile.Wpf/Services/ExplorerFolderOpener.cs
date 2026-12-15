@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using SecureFile.Presentation.Dialogs;
 
 namespace SecureFile.Wpf.Services;
@@ -24,6 +25,10 @@ internal sealed class ExplorerFolderOpener : IFolderOpener
         return Task.FromResult(StartExplorer(filePath));
     }
 
+    /// <summary>Gets the full path of Explorer in the Windows folder.</summary>
+    /// <remarks>A bare <c>explorer.exe</c> is searched for in the current folder and on PATH first, so a planted copy could run instead (CWE-427).</remarks>
+    private static string ExplorerPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+
     /// <summary>Starts Explorer with the file selected.</summary>
     /// <param name="filePath">The full path of the file.</param>
     /// <returns><see langword="true"/> when Explorer was started.</returns>
@@ -31,7 +36,7 @@ internal sealed class ExplorerFolderOpener : IFolderOpener
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"") { UseShellExecute = false });
+            using var process = Process.Start(new ProcessStartInfo(ExplorerPath, $"/select,\"{filePath}\"") { UseShellExecute = false });
             return process is not null;
         }
         catch (Win32Exception)
