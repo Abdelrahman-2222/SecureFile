@@ -9,10 +9,11 @@ namespace SecureFile.Wpf;
 /// The application's main window. Its layout is defined in MainWindow.xaml.
 /// </summary>
 /// <remarks>
-/// This file stays small on purpose: with MVVM, the window's logic lives in the ViewModel
-/// (SecureFile.Presentation), where it can be unit-tested without opening a window. The only code here is what
-/// binding cannot do: <c>PasswordBox.Password</c> is not a dependency property (on purpose, so the password is not
-/// kept in a bindable property), so the window copies it to the ViewModel when it changes.
+/// With MVVM, the window's decisions live in the ViewModel (SecureFile.Presentation), where they are unit-tested
+/// without opening a window. The code here is only what binding cannot do: copying the passwords
+/// (<c>PasswordBox.Password</c> is not a dependency property, on purpose, so the password is not kept in a bindable
+/// property), "Show password", drag and drop, the Caps Lock warning and screen-reader announcements. Focus and closing
+/// are in MainWindow.Behavior.cs.
 /// </remarks>
 internal sealed partial class MainWindow : Window
 {
