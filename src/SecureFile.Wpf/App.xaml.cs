@@ -30,6 +30,12 @@ internal sealed partial class App : Application
     private readonly SafetyNetPolicy _safetyNet = new();
 
     /// <summary>
+    /// True once the "must close" message is shown. The message box runs its own message loop, so another error can
+    /// arrive while it is open; it is only logged, instead of stacking a second message and a second shutdown.
+    /// </summary>
+    private bool _closing;
+
+    /// <summary>
     /// Runs once when the application starts: registers the safety nets, builds the objects and shows the window.
     /// </summary>
     /// <param name="e">Start-up information from WPF, such as command-line arguments.</param>
@@ -58,10 +64,15 @@ internal sealed partial class App : Application
     {
         _errorLog?.Write(e.Exception);
         e.Handled = true;
+        if (_closing)
+        {
+            return;
+        }
 
         string logFilePath = _errorLog?.LogFilePath ?? string.Empty;
         if (_safetyNet.MustClose(e.Exception))
         {
+            _closing = true;
             ShowSafetyNetMessage(SafetyNetMessages.MustClose(logFilePath), MessageBoxImage.Error);
             Shutdown(1);
             return;
