@@ -263,10 +263,14 @@ internal sealed class CliApplication
     /// <param name="encrypt">Whether the operation was encryption.</param>
     /// <param name="output">The result path.</param>
     /// <returns>The success exit code.</returns>
+    /// <remarks>
+    /// After encryption it says plainly that the readable original is still on the disk, as the windows do (review item
+    /// 25): "Your original file was not changed" was true but read by some as "it is protected now".
+    /// </remarks>
     private int ReportSuccess(bool encrypt, string output)
     {
         return Show(encrypt
-            ? $"Encrypted copy saved as \"{output}\". Your original file was not changed."
+            ? $"Encrypted copy saved as \"{output}\". The unencrypted original is still there: delete it yourself if only the encrypted copy should remain."
             : $"Decrypted file saved as \"{output}\".");
     }
 
