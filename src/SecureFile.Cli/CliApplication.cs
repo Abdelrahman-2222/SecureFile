@@ -1,6 +1,7 @@
 using SecureFile.Core;
 using SecureFile.Core.Cryptography;
 using SecureFile.Presentation.Errors;
+using SecureFile.Presentation.Files;
 
 namespace SecureFile.Cli;
 
@@ -99,7 +100,7 @@ internal sealed class CliApplication
     /// <returns>The cancelled exit code.</returns>
     private int ReportCancelled()
     {
-        _environment.Error.WriteLine("Cancelled. No file was written.");
+        _environment.Error.WriteLine(ErrorMessageProvider.CancelledMessage);
         return ExitCodes.Cancelled;
     }
 
@@ -183,7 +184,7 @@ internal sealed class CliApplication
     {
         try
         {
-            return OutputPathResolver.IsSameFile(input, output);
+            return OutputPaths.IsSameFile(input, output);
         }
         catch (IOException)
         {

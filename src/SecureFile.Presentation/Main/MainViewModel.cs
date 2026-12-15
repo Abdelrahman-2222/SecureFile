@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SecureFile.Core;
@@ -8,6 +7,8 @@ using SecureFile.Core.Files;
 using SecureFile.Core.Passwords;
 using SecureFile.Presentation.Dialogs;
 using SecureFile.Presentation.Errors;
+using SecureFile.Presentation.Files;
+using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Presentation.Main;
 
@@ -33,9 +34,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// card ("No file selected.") do not say, instead of repeating them a third time (review item 17).
     /// </summary>
     internal const string NoFileGuidance = "Any file can be encrypted; a SecureFile file (.enc) is decrypted. The file you choose is never changed.";
-
-    /// <summary>The ending added to a decrypted file's name when the encrypted file does not end in <c>.enc</c>.</summary>
-    private const string DecryptedFileExtension = ".decrypted";
 
     private readonly IFileEncryptionService _encryptionService;
     private readonly IFileDetailsReader _fileDetailsReader;
@@ -128,7 +126,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// Only the button is switched off; the command itself still works, because encrypting an encrypted file is
     /// allowed by the design (T-26) and is tested through the command.
     /// </remarks>
-    public bool IsEncryptOffered => !IsEncryptedFileSelected();
+    public bool IsEncryptOffered => !IsDecrypting;
 
     /// <summary>Gets a value indicating whether the window offers the Decrypt button: only for a file that is encrypted (or while none is chosen).</summary>
     /// <remarks>
@@ -140,10 +138,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Gets the note under the password box: a warning when a password is being chosen, a reminder when decrypting.</summary>
     /// <remarks>
-    /// "If you forget this password…" matters when the user creates a password (encrypting). For a file that already
-    /// ends in <c>.enc</c> the user is entering an old password, so the note says which one instead.
+    /// "If you forget this password…" matters when the user creates a password (encrypting). For a file that is already
+    /// encrypted the user is entering an old password, so the note says which one instead.
     /// </remarks>
-    public string PasswordHint => IsEncryptedFileSelected()
+    public string PasswordHint => IsDecrypting
         ? "Enter the password that was used to encrypt this file."
         : "If you forget this password, the file cannot be recovered. Nobody can reset it.";
 
@@ -276,21 +274,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Encrypts or decrypts depending on the chosen file: a name ending in <c>.enc</c> is decrypted, anything else is
-    /// encrypted. This is what Enter in the password box does (PROJECT_PLAN §11.2: Enter = primary action).
+    /// Encrypts or decrypts depending on the chosen file: a SecureFile file (recognised by its content, not
+    /// its name) is decrypted, anything else is encrypted. This is what Enter in the password box does (PROJECT_PLAN §11.2: Enter = primary action).
     /// </summary>
     /// <returns>A task that completes when the operation has ended.</returns>
     [RelayCommand(CanExecute = nameof(CanRunPrimary))]
     private Task RunPrimaryAsync()
     {
-        return IsEncryptedFileSelected() ? DecryptAsync() : EncryptAsync();
-    }
-
-    /// <summary>Tells whether the chosen file is a SecureFile-encrypted file (by content), so it is decrypted rather than encrypted.</summary>
-    /// <returns><see langword="true"/> when a file is chosen and it starts with the SecureFile signature.</returns>
-    private bool IsEncryptedFileSelected()
-    {
-        return SelectedFile is { IsEncrypted: true };
+        return IsDecrypting ? DecryptAsync() : EncryptAsync();
     }
 
     /// <summary>Reads a chosen file's details off the UI thread and selects it.</summary>
@@ -660,8 +651,7 @@ public sealed partial class MainViewModel : ObservableObject
         _operationStart = _timeProvider.GetTimestamp();
         _lastProgressUpdate = TimeSpan.FromMilliseconds(-1) - MinimumProgressInterval; // the first report always shows
         State = MainViewState.Working;
-        ProgressPercentage = 0;
-        ProgressText = string.Empty;
+        ClearProgress();
         StatusMessage = encrypt ? "Encrypting…" : "Decrypting…";
     }
 
@@ -703,13 +693,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns><see langword="true"/> when the password was refused and the action must stop.</returns>
     private bool RejectUnusablePassword()
     {
-        if (IsPasswordEncodable(Password))
+        if (PasswordRules.IsEncodable(Password))
         {
             return false;
         }
 
         State = MainViewState.Failed;
-        StatusMessage = "The password contains a character that can't be used. Please type it again.";
+        StatusMessage = PasswordRules.UnusableCharacterMessage;
         return true;
     }
 
@@ -724,7 +714,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (Password.Length < PasswordStrengthEvaluator.MinimumLength)
         {
             State = MainViewState.Failed;
-            StatusMessage = string.Create(CultureInfo.CurrentCulture, $"The password is too short. Use at least {PasswordStrengthEvaluator.MinimumLength} characters.");
+            StatusMessage = PasswordRules.TooShortMessage;
             return true;
         }
 
@@ -736,27 +726,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         return false;
-    }
-
-    /// <summary>Checks that the password can be turned into UTF-8 (a lone surrogate, for example from a bad paste, cannot).</summary>
-    /// <param name="password">The typed password.</param>
-    /// <returns><see langword="true"/> when Core will accept the password.</returns>
-    /// <remarks>
-    /// Core refuses such a password with an <see cref="ArgumentException"/> (a programming error). A user can reach it
-    /// by pasting, so the ViewModel checks first and shows a message instead of the unexpected-error dialog.
-    /// </remarks>
-    private static bool IsPasswordEncodable(string password)
-    {
-        try
-        {
-            // Stryker disable once Boolean : the BOM flag only affects GetPreamble, never GetByteCount; equivalent mutant
-            _ = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetByteCount(password);
-            return true;
-        }
-        catch (EncoderFallbackException)
-        {
-            return false;
-        }
     }
 
     /// <summary>Starts encryption or decryption with progress reported to <see cref="ProgressPercentage"/>.</summary>
@@ -780,8 +749,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns>The output path, or <see langword="null"/> when the user cancelled or chose the input.</returns>
     private async Task<string?> AskForOutputPathAsync(bool encrypt, string inputPath)
     {
-        string? outputPath = await ShowSaveDialogLockedAsync(encrypt ? SuggestEncryptedPath(inputPath) : SuggestDecryptedPath(inputPath)).ConfigureAwait(true);
-        if (outputPath is not null && IsSameFile(inputPath, outputPath))
+        string? outputPath = await ShowSaveDialogLockedAsync(encrypt ? OutputPaths.SuggestEncrypted(inputPath) : OutputPaths.SuggestDecrypted(inputPath)).ConfigureAwait(true);
+        if (outputPath is not null && OutputPaths.IsSameFile(inputPath, outputPath))
         {
             State = MainViewState.Failed;
             StatusMessage = "Choose a different name: the result can't replace the file you selected.";
@@ -825,20 +794,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Tells whether writing <paramref name="output"/> would replace <paramref name="input"/>.</summary>
-    /// <param name="input">The chosen file.</param>
-    /// <param name="output">The path from the Save dialog.</param>
-    /// <returns><see langword="true"/> when both name the same file.</returns>
-    /// <remarks>
-    /// Uses Core's own check (links, case and Unicode aliases): a plain text comparison let a folder link through, and
-    /// Core's <see cref="ArgumentException"/> then reached the safety net as an "unexpected" error (review VM-2). A link
-    /// loop throws <see cref="IOException"/>, which the guarded command turns into a plain message.
-    /// </remarks>
-    private static bool IsSameFile(string input, string output)
-    {
-        return FileIdentity.AreSameFile(Path.GetFullPath(input), Path.GetFullPath(output));
-    }
-
     /// <summary>
     /// The success message: the result's name and folder, and after encryption a reminder that the unencrypted original
     /// is still on the disk (review item 25).
@@ -875,7 +830,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns><see langword="true"/> when the user may choose a file.</returns>
     private bool CanBrowse()
     {
-        return !IsBusy && !IsFileDialogOpen;
+        return CanEditInputs;
     }
 
     /// <summary>Encrypt also needs a password of at least the minimum length that was typed the same twice.</summary>
@@ -893,7 +848,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns><see langword="true"/> when Enter may start Encrypt or Decrypt.</returns>
     private bool CanRunPrimary()
     {
-        return IsEncryptedFileSelected() ? CanRunFileOperation() : CanEncrypt();
+        return IsDecrypting ? CanRunFileOperation() : CanEncrypt();
     }
 
     /// <summary>Encrypt and Decrypt need a chosen file and a password, and no operation may be running.</summary>
@@ -901,31 +856,6 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanRunFileOperation()
     {
         return SelectedFile is not null && Password.Length > 0 && !IsBusy && !IsFileDialogOpen;
-    }
-
-    /// <summary>Suggests <c>report.pdf.enc</c> next to <c>report.pdf</c>.</summary>
-    /// <param name="inputPath">The file to encrypt.</param>
-    /// <returns>The suggested output path.</returns>
-    private static string SuggestEncryptedPath(string inputPath)
-    {
-        return inputPath + EncryptedFileFormat.FileExtension;
-    }
-
-    /// <summary>
-    /// Suggests <c>report.pdf</c> next to <c>report.pdf.enc</c>; a file without the <c>.enc</c> ending gets
-    /// <c>.decrypted</c> added, so the suggestion never names the input itself.
-    /// </summary>
-    /// <param name="inputPath">The file to decrypt.</param>
-    /// <returns>The suggested output path.</returns>
-    private static string SuggestDecryptedPath(string inputPath)
-    {
-        string fileName = Path.GetFileName(inputPath);
-        bool hasEncryptedEnding = fileName.Length > EncryptedFileFormat.FileExtension.Length
-            && fileName.EndsWith(EncryptedFileFormat.FileExtension, StringComparison.OrdinalIgnoreCase);
-
-        return hasEncryptedEnding
-            ? inputPath[..^EncryptedFileFormat.FileExtension.Length]
-            : inputPath + DecryptedFileExtension;
     }
 
     /// <summary>Shows an extension for people: <c>.pdf</c>, or "no extension".</summary>

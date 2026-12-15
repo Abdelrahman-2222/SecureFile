@@ -19,6 +19,9 @@ namespace SecureFile.Presentation.Errors;
 /// </remarks>
 public static class ErrorMessageProvider
 {
+    /// <summary>The message shown when the user cancels: the atomic write (ADR-07) guarantees nothing was written.</summary>
+    public const string CancelledMessage = "Cancelled. No file was written.";
+
     /// <summary>The message for an exception this class does not know; the ViewModel never catches these (Layer 3 does).</summary>
     private const string UnexpectedMessage = "Something unexpected went wrong. Your files were not changed. Details were saved to the log.";
 
@@ -57,7 +60,7 @@ public static class ErrorMessageProvider
 
         return exception switch
         {
-            OperationCanceledException => "Cancelled. No file was written.",
+            OperationCanceledException => CancelledMessage,
             AuthenticationFailedException => "Wrong password, or the file was changed or damaged. Check Caps Lock, the keyboard language and spaces at the start or end.",
             InvalidEncryptedFileException invalidFile => GetInvalidFileMessage(invalidFile.Reason),
             _ => GetFileSystemMessage(exception),

@@ -1,7 +1,7 @@
 
 namespace SecureFile.Cli.Tests;
 
-/// <summary>Tests for the default result names and the same-file check.</summary>
+/// <summary>Tests for the default result names.</summary>
 public sealed class OutputPathResolverTests
 {
     [Fact]
@@ -24,15 +24,5 @@ public sealed class OutputPathResolverTests
     public void Resolve_ChosenOutput_IsUsedAsIs()
     {
         Assert.Equal("elsewhere.bin", OutputPathResolver.Resolve(CliCommand.Encrypt, "a.txt", "elsewhere.bin"));
-    }
-
-    [Fact]
-    public void IsSameFile_IgnoresCaseAndTheWayThePathIsWritten()
-    {
-        string full = Path.GetFullPath("Data.txt");
-
-        Assert.True(OutputPathResolver.IsSameFile("Data.txt", full.ToUpperInvariant()));
-        Assert.True(OutputPathResolver.IsSameFile(Path.Combine(".", "Data.txt"), "Data.txt"));
-        Assert.False(OutputPathResolver.IsSameFile("Data.txt", "Data.txt.enc"));
     }
 }
