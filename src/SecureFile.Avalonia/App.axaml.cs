@@ -15,7 +15,7 @@ namespace SecureFile.Avalonia;
 /// <remarks>
 /// <para>
 /// The same objects as the WPF app are built here: the same Core services, the same <see cref="MainViewModel"/> and the
-/// same <see cref="FileErrorLog"/>. Only the three UI services differ (Avalonia dialogs and launcher, Step 7.2).
+/// same <see cref="FileErrorLog"/>. Only the two UI services differ (Avalonia dialogs and launcher, Step 7.2).
 /// </para>
 /// <para>
 /// ADR-13 Layer 3 works as in WPF: an unexpected UI-thread error is logged, the user is told in plain words, and the

@@ -6,7 +6,7 @@ namespace SecureFile.Presentation.Errors;
 /// <remarks>
 /// <para>
 /// <b>Why an interface:</b> the ViewModel logs every error it handles, but must not know where the log is kept. The
-/// WPF app writes a small file under the user's local application data folder; the tests use a fake that only
+/// WPF and Avalonia apps write a small file under the user's local application data folder (FileErrorLog); the tests use a fake that only
 /// collects the exceptions.
 /// </para>
 /// <para>
