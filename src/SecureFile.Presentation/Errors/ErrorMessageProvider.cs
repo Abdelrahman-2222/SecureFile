@@ -49,6 +49,12 @@ public static class ErrorMessageProvider
     /// <summary>Windows <c>ERROR_LOCK_VIOLATION</c> as an <see cref="int"/> HResult.</summary>
     private const int WindowsLockViolation = unchecked((int)0x80070021);
 
+    /// <summary>Linux <c>EWOULDBLOCK</c> (11): .NET reports a file another process holds open without sharing with this code.</summary>
+    private const int LinuxWouldBlockErrno = 11;
+
+    /// <summary>macOS <c>EWOULDBLOCK</c> (35): the same lock conflict as <see cref="LinuxWouldBlockErrno"/> on macOS.</summary>
+    private const int MacWouldBlockErrno = 35;
+
     /// <summary>Gets the message to show the user for an expected exception.</summary>
     /// <param name="exception">The exception that ended the user's action.</param>
     /// <returns>A fixed plain-text message; never the raw exception message.</returns>
@@ -116,7 +122,7 @@ public static class ErrorMessageProvider
             return "A file with this name already exists. Choose another name or confirm replacing it.";
         }
 
-        if (hResult is WindowsSharingViolation or WindowsLockViolation)
+        if (hResult is WindowsSharingViolation or WindowsLockViolation or LinuxWouldBlockErrno or MacWouldBlockErrno)
         {
             return "The file is being used by another program. Close it and try again.";
         }
