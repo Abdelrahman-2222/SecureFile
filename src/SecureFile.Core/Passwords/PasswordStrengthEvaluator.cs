@@ -12,8 +12,9 @@ namespace SecureFile.Core.Passwords;
 /// The rating is advice, never a blocker (apart from "too short"), and it is never applied when decrypting.
 /// </para>
 /// <para>
-/// It is a quick rule of thumb, not a guess-count estimator: it cannot know that <c>aaaaaaaaaaaa</c> or a common
-/// phrase is weak. Complexity: O(n) time and O(1) space in the password length n.
+/// It is a quick rule of thumb, not a guess-count estimator: <see cref="PasswordPatterns"/> catches repeats, runs and
+/// a short list of common words, but not a common phrase or a name it does not list. Complexity: O(n) time and O(n)
+/// space in the password length n (the pattern checks build short strings).
 /// </para>
 /// </remarks>
 public static class PasswordStrengthEvaluator
