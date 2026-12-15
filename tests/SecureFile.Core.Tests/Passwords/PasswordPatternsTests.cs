@@ -66,4 +66,14 @@ public sealed class PasswordPatternsTests
         Assert.True(PasswordPatterns.IsPredictable("aXb9aXb9aXb9"));
         Assert.False(PasswordPatterns.IsPredictable("aXb9cXb9aXd9"));  // five different characters
     }
+
+    [Fact]
+    public void IsPredictable_RunThatTurnsRound_CountsTheTurningCharacter()
+    {
+        // "654321" is six of twelve: the falling run starts at the "6" where the rising "456" turned round.
+        Assert.True(PasswordPatterns.IsPredictable("kq!Z45654321"));
+
+        // The longest run here is "3210", four of twelve, so the turn alone must not make it predictable.
+        Assert.False(PasswordPatterns.IsPredictable("kq!Z12321098"));
+    }
 }
