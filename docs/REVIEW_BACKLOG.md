@@ -137,7 +137,7 @@ touched, HKDF key split, bounded iteration count, wiped key buffers) was confirm
 | VM-4 | Nit | Disk-full HResult comment named the wrong constant | **Fixed** |
 | UI-1 | Medium | WPF: if the operation ended while the "close?" question was open, Yes left the window open and it closed later by itself | **Fixed:** checks again after the answer, like Avalonia |
 | UI-2 | Medium | WPF status changes were not announced (LiveSetting without `LiveRegionChanged`) | **Fixed:** the window raises the event. **Open:** check with Narrator/NVDA (B3) and the same check for Avalonia |
-| UI-3 | Low | WPF: the collapsed plain-text box holds the password even while "Show password" is off | **Open:** write the visible boxes only while shown; needs a manual run of TESTPLAN A-rows (WPF has no unit tests), so not changed blind |
+| UI-3 | Low | WPF: the collapsed plain-text box holds the password even while "Show password" is off | **Changed, waiting for a Windows check:** the visible boxes are written only while shown and emptied when hidden; FlaUI test `ShowPassword_TickedUntickedAndTickedAgain_KeepsTheTextTypedWhileHidden` added; run it and TESTPLAN A17-A18 by hand before closing |
 | UI-4 | Nit | WPF `MaxHeight` taken from the primary screen only | Accepted (documented; a second, shorter monitor can still clip) |
 | UI-5 | Nit | Avalonia test name said "Weak" for a Too short password | **Fixed** (renamed) |
 | CLI-1 | Med/High | Output = input through a link: Core's `ArgumentException` crashed the CLI with a stack trace | **Fixed** (see VM-2); a link loop is refused with the same message |
