@@ -85,34 +85,26 @@ internal sealed partial class MainWindow
         }
     }
 
-    /// <summary>Picks where the focus goes after a state change, or <see langword="null"/> to leave it.</summary>
+    /// <summary>Turns the ViewModel's focus rule into the action that moves the focus, or <see langword="null"/> to leave it.</summary>
     /// <param name="state">The new state.</param>
     /// <param name="previous">The state before it.</param>
     /// <returns>The action that moves the focus, or <see langword="null"/>.</returns>
     private Action? ChooseFocus(MainViewState state, MainViewState previous)
     {
-        return state switch
+        return _viewModel.FocusAfterStateChange(state, previous) switch
         {
-            MainViewState.Succeeded => () => OpenFolderButton.Focus(),
-            MainViewState.Failed => FocusAfterFailure,
-            MainViewState.FileSelected when previous == MainViewState.Working => () => PasswordInput.Focus(),
-            MainViewState.NoFile when previous == MainViewState.Working => () => BrowseButton.Focus(),
-
-            // The disabled password boxes cannot keep the focus; Cancel is the one thing left to do (review item 7).
-            MainViewState.Working when _viewModel.CancelCommand.CanExecute(null) => () => CancelButton.Focus(),
+            FocusTarget.OpenFolder => () => OpenFolderButton.Focus(),
+            FocusTarget.PasswordSelectAll => FocusAndSelectPassword,
+            FocusTarget.Password => () => PasswordInput.Focus(),
+            FocusTarget.Browse => () => BrowseButton.Focus(),
+            FocusTarget.Cancel => () => CancelButton.Focus(),
             _ => null,
         };
     }
 
-    /// <summary>After a failure: back to the password (all selected, to retype it) or, when no file is left, to Browse.</summary>
-    private void FocusAfterFailure()
+    /// <summary>After a failure: back to the password, all selected, so it can be typed again.</summary>
+    private void FocusAndSelectPassword()
     {
-        if (_viewModel.SelectedFile is null)
-        {
-            BrowseButton.Focus();
-            return;
-        }
-
         PasswordInput.Focus();
         PasswordInput.SelectAll();
     }

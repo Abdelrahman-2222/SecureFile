@@ -37,7 +37,6 @@ internal sealed partial class MainWindow : Window
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         WireEvents();
         ApplyStrengthColour();
-        ApplyButtonTooltips();
     }
 
     /// <summary>Connects the events that XAML cannot express: drop zone, About, F1 and the clipboard guard.</summary>
@@ -132,7 +131,7 @@ internal sealed partial class MainWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>Keeps the colour of the strength bar and tooltips in step with the ViewModel.</summary>
+    /// <summary>Keeps the colour of the strength bar, the Show password box and the focus in step with the ViewModel.</summary>
     /// <param name="sender">The ViewModel.</param>
     /// <param name="e">The name of the changed property.</param>
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -143,7 +142,6 @@ internal sealed partial class MainWindow : Window
                 ApplyStrengthColour();
                 break;
             case nameof(MainViewModel.SelectedFile):
-                ApplyButtonTooltips();
                 ShowPasswordCheck.IsChecked = false; // a new file starts hidden again (review item 24)
                 break;
             case nameof(MainViewModel.State):
@@ -169,12 +167,5 @@ internal sealed partial class MainWindow : Window
             element.Classes.Set("caution", caution);
             element.Classes.Set("success", success);
         }
-    }
-
-    /// <summary>Explains a disabled Encrypt or Decrypt button; no tooltip while the button can be used.</summary>
-    private void ApplyButtonTooltips()
-    {
-        ToolTip.SetTip(EncryptButton, _viewModel.IsEncryptOffered ? null : "This file is already encrypted. Use Decrypt.");
-        ToolTip.SetTip(DecryptButton, _viewModel.IsDecryptOffered ? null : "This file is not encrypted by SecureFile. Use Encrypt.");
     }
 }

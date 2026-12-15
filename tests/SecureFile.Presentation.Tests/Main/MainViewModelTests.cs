@@ -1005,6 +1005,72 @@ public sealed class MainViewModelTests
         Assert.Contains("couldn't be opened", viewModel.StatusMessage, StringComparison.Ordinal);
     }
 
+    // ---- Button tooltips and focus rules shared by both windows ---------------------------------------------------
+
+    [Theory]
+    [InlineData("report.pdf", null, "This file is not encrypted by SecureFile. Use Encrypt.")]
+    [InlineData("report.pdf.enc", "This file is already encrypted. Use Decrypt.", null)]
+    public async Task ButtonToolTips_ExplainOnlyTheButtonThatIsOff(string name, string? encryptTip, string? decryptTip)
+    {
+        MainViewModel viewModel = await CreateWithFileAsync(Path.Combine(Path.GetTempPath(), name));
+
+        Assert.Equal(encryptTip, viewModel.EncryptButtonToolTip);
+        Assert.Equal(decryptTip, viewModel.DecryptButtonToolTip);
+    }
+
+    [Fact]
+    public void ButtonToolTips_NoFile_AreEmpty()
+    {
+        MainViewModel viewModel = CreateViewModel();
+
+        Assert.Null(viewModel.EncryptButtonToolTip);
+        Assert.Null(viewModel.DecryptButtonToolTip);
+    }
+
+    [Theory]
+    [InlineData(MainViewState.Succeeded, MainViewState.Working, FocusTarget.OpenFolder)]
+    [InlineData(MainViewState.FileSelected, MainViewState.Working, FocusTarget.Password)]
+    [InlineData(MainViewState.FileSelected, MainViewState.NoFile, FocusTarget.None)]
+    [InlineData(MainViewState.NoFile, MainViewState.Working, FocusTarget.Browse)]
+    [InlineData(MainViewState.NoFile, MainViewState.Succeeded, FocusTarget.None)]
+    [InlineData(MainViewState.Working, MainViewState.FileSelected, FocusTarget.None)] // a file read: nothing to cancel
+    public void FocusAfterStateChange_FollowsTheStateTable(MainViewState state, MainViewState previous, FocusTarget expected)
+    {
+        MainViewModel viewModel = CreateViewModel();
+
+        Assert.Equal(expected, viewModel.FocusAfterStateChange(state, previous));
+    }
+
+    [Fact]
+    public async Task FocusAfterStateChange_FailedWithAFile_SelectsThePassword()
+    {
+        MainViewModel viewModel = await CreateWithFileAsync(InputPath);
+
+        Assert.Equal(FocusTarget.PasswordSelectAll, viewModel.FocusAfterStateChange(MainViewState.Failed, MainViewState.Working));
+    }
+
+    [Fact]
+    public void FocusAfterStateChange_FailedWithoutAFile_GoesToBrowse()
+    {
+        MainViewModel viewModel = CreateViewModel();
+
+        Assert.Equal(FocusTarget.Browse, viewModel.FocusAfterStateChange(MainViewState.Failed, MainViewState.NoFile));
+    }
+
+    [Fact]
+    public async Task FocusAfterStateChange_RunningOperation_GoesToCancel()
+    {
+        MainViewModel viewModel = await CreateWithFileAsync(InputPath);
+        _dialogs.SaveResult = InputPath + ".enc";
+        _encryption.WaitFor = new TaskCompletionSource().Task; // never completes: only Cancel ends it
+        Task running = viewModel.EncryptCommand.ExecuteAsync(null);
+
+        Assert.Equal(FocusTarget.Cancel, viewModel.FocusAfterStateChange(MainViewState.Working, MainViewState.FileSelected));
+
+        viewModel.CancelCommand.Execute(null);
+        await running;
+    }
+
     // ---- Drop and primary action (Step 3.4) ------------------------------------------------------------------------
 
     [Fact]
