@@ -26,9 +26,9 @@ namespace SecureFile.Core.Cryptography;
 /// would freeze the window. Once started it cannot be interrupted; a cancel during it is seen at the first read.
 /// </para>
 /// <para>
-/// <b>Same-file check:</b> the two full paths are compared ignoring case (Windows and macOS file systems usually ignore
-/// case; on Linux this refuses a few valid pairs, which is the safe side). Links and short 8.3 names are not resolved;
-/// even then the input is never damaged, because it is only read and the result is moved into place at the end.
+/// <b>Same-file check:</b> the two full paths go through <see cref="FileIdentity.AreSameFile"/>, which
+/// follows links and ignores case and Unicode normalisation (backlog C14). Short 8.3 names and bind mounts are not
+/// resolved; even then the input is never damaged, because it is only read and the result is moved into place at the end.
 /// </para>
 /// <para>
 /// Complexity: O(n) time for an n-byte file (plus the fixed PBKDF2 cost); O(1) memory — one 2 MiB pooled buffer,

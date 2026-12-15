@@ -139,8 +139,8 @@ internal sealed class EncryptedFileHeader
     /// <param name="destination">Where to write; must have room for at least 41 bytes. Bytes after 41 are not touched.</param>
     /// <exception cref="ArgumentException"><paramref name="destination"/> is shorter than 41 bytes.</exception>
     /// <remarks>
-    /// Writes into a caller's buffer instead of returning a new array, so the encryption service can use a small
-    /// stack buffer: no allocation.
+    /// Writes into a caller's buffer instead of returning a new array, so the caller chooses where the
+    /// 41 bytes live.
     /// </remarks>
     public void WriteTo(Span<byte> destination)
     {
