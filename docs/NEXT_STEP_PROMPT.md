@@ -3,6 +3,7 @@
 Last finished (2026-12-19): the audit refactor and its bug fixes, merged as PR #21 (`7ce4521`, 752 tests, no new features),
 and the quality release `v0.1.0-beta4` made from it (plan row 9.6, `docs/RELEASING.md` "Release history").
 The open Dependabot updates (gitleaks-action 3, the test packages, Avalonia 12.2.1) were handled the same day.
+After it: the password boxes moved out of `MainViewModel` into `PasswordEntryViewModel` (no behaviour change, 755 tests).
 
 Finished on 2026-11-25:
 - Stage 9.1-9.3 merged as PR #11 (`3cfb5b2`). CI on main green: the WPF FlaUI step (5/5) and the Linux/macOS-only

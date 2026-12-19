@@ -1,13 +1,14 @@
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SecureFile.Core;
 using SecureFile.Core.Cryptography;
 using SecureFile.Core.Files;
-using SecureFile.Core.Passwords;
 using SecureFile.Presentation.Dialogs;
 using SecureFile.Presentation.Errors;
 using SecureFile.Presentation.Files;
+using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Presentation.Main;
 
@@ -85,7 +86,11 @@ public sealed partial class MainViewModel : ObservableObject
         _encryptionService = encryptionService;
         _fileDetailsReader = fileDetailsReader;
         _fileDialogs = fileDialogs;
+        FollowPasswordEntry();
     }
+
+    /// <summary>Gets the two password boxes: their text, strength, match and checks.</summary>
+    public PasswordEntryViewModel PasswordEntry { get; } = new();
 
     /// <summary>Gets the current state; it decides which commands can run (see <see cref="MainViewState"/>).</summary>
     [ObservableProperty]
@@ -154,6 +159,29 @@ public sealed partial class MainViewModel : ObservableObject
         : string.Create(
             CultureInfo.CurrentCulture,
             $"{SelectedFile.Name} ({ExtensionText(SelectedFile.Extension)}) · {FileSizeFormatter.Format(SelectedFile.SizeInBytes, CultureInfo.CurrentCulture)}");
+
+    /// <summary>Starts listening to the password boxes.</summary>
+    /// <remarks>Both objects live as long as the window, so the event never has to be removed.</remarks>
+    private void FollowPasswordEntry()
+    {
+        PasswordEntry.PropertyChanged += OnPasswordEntryChanged;
+    }
+
+    /// <summary>Keeps the guidance line and the buttons in step with what is typed in the password boxes.</summary>
+    /// <param name="sender">The password boxes.</param>
+    /// <param name="e">The name of the changed property; the texts derived from the two passwords change with them.</param>
+    private void OnPasswordEntryChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(PasswordEntryViewModel.Password) or nameof(PasswordEntryViewModel.ConfirmPassword)))
+        {
+            return;
+        }
+
+        RefreshGuidance();
+        EncryptCommand.NotifyCanExecuteChanged();
+        DecryptCommand.NotifyCanExecuteChanged();
+        RunPrimaryCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>Asks for a file and shows its details. Cancelling the dialog changes nothing.</summary>
     /// <returns>A task that completes when the details are shown.</returns>
@@ -371,15 +399,17 @@ public sealed partial class MainViewModel : ObservableObject
     /// </remarks>
     private async Task RunFileOperationAsync(bool encrypt)
     {
-        if (RejectUnusablePassword() || (encrypt && RejectUnacceptableNewPassword()))
+        if (PasswordEntry.FindProblem(isNewPassword: encrypt) is { } problem)
         {
+            State = MainViewState.Failed;
+            StatusMessage = problem;
             return;
         }
 
         // The checked password is kept here: the operation must use exactly what was checked, whatever happens to the
         // boxes while the Save dialog is open.
         string inputPath = SelectedFile!.FullPath;
-        string password = Password;
+        string password = PasswordEntry.Password;
         string? outputPath = await AskForOutputPathAsync(encrypt, inputPath).ConfigureAwait(true);
         if (outputPath is null)
         {
@@ -405,8 +435,7 @@ public sealed partial class MainViewModel : ObservableObject
         State = MainViewState.Succeeded;
         StatusMessage = _lastSuccessMessage;
         SelectedFile = null;
-        Password = string.Empty;
-        ConfirmPassword = string.Empty;
+        PasswordEntry.Clear();
     }
 
     /// <summary>Runs the operation with a cancellation token and a clock for the progress line.</summary>
@@ -530,11 +559,11 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns><see langword="true"/> when the user may start encryption.</returns>
     /// <remarks>
     /// The button is disabled until then, with the strength and match texts saying why. The same two checks still run
-    /// when the operation starts (<see cref="RejectUnacceptableNewPassword"/>) as a safety net for any other caller.
+    /// when the operation starts (<see cref="PasswordEntryViewModel.FindProblem"/>) as a safety net for any other caller.
     /// </remarks>
     private bool CanEncrypt()
     {
-        return CanRunFileOperation() && Password.Length >= PasswordStrengthEvaluator.MinimumLength && PasswordsMatch;
+        return CanRunFileOperation() && PasswordEntry.IsAcceptableAsNew();
     }
 
     /// <summary>Enter in the password box needs what the operation it would start needs.</summary>
@@ -548,6 +577,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns><see langword="true"/> when the user may start an operation.</returns>
     private bool CanRunFileOperation()
     {
-        return SelectedFile is not null && Password.Length > 0 && !IsBusy && !IsFileDialogOpen;
+        return SelectedFile is not null && PasswordEntry.Password.Length > 0 && !IsBusy && !IsFileDialogOpen;
     }
 }

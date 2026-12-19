@@ -2033,3 +2033,18 @@ password caret after unticking "Show password". Tests went from 712 to 752.
 reflection to set the caret of a `PasswordBox` (the public `EditingCommands.MoveToDocumentEnd` does it).
 
 **Still open.** The release steps, a person's run on a real Mac and Linux desktop, and the items in NEXT_STEP_PROMPT.
+
+## Password boxes in their own class (2026-12-19)
+
+**What was done.** `MainViewModel` was about 1,000 lines in seven files. The part for the two password boxes (text, strength,
+match, checks) is now `PasswordEntryViewModel`, which `MainViewModel` holds as `PasswordEntry`. No behaviour change.
+
+**Why.**
+- *A partial file is not a split:* seven files were still one class, with every field visible everywhere. The new class
+  cannot touch the file or the window state; it returns a message (or null) and `MainViewModel` decides what to do with it.
+- *Easier to test:* the password rules are tested without choosing a file first.
+- *One direction:* `MainViewModel` listens to `PropertyChanged`; the password class does not know `MainViewModel`.
+
+**Alternatives not taken.** An interface and injection for the new class (there is one implementation and nothing to fake);
+splitting the progress, guidance and focus parts as well (they need the state of the window, so they would only pass it
+around).

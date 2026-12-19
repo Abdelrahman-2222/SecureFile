@@ -29,7 +29,7 @@ it on Windows, Ubuntu and macOS for every pull request.
   and verified. Cancel, failure or closing the window leaves nothing behind.
 - **Stores nothing:** no key, no password, no recovery back door. Key buffers are wiped after use; the error log holds
   no paths and no passwords.
-- **Built to be checked:** 752 automated tests, 97.9 % line coverage in the engine, a 100 % mutation score (Stryker) in
+- **Built to be checked:** 755 automated tests, 97.9 % line coverage in the engine, a 100 % mutation score (Stryker) in
   the engine, the ViewModel layer and the CLI's parsing logic, 0 analyzer warnings, and a threat model with a test per threat.
 
 ## Download
@@ -147,7 +147,7 @@ The WPF end-to-end tests drive the real window and take over the keyboard, so th
 
 | Check | Result |
 |---|---|
-| Automated tests | 752, 0 failing (Windows; CI also runs Ubuntu and macOS) |
+| Automated tests | 755, 0 failing (Windows; CI also runs Ubuntu and macOS) |
 | Engine coverage | 97.9 % lines, 95.9 % branches (gate: ≥ 90 % / ≥ 85 %) |
 | Mutation score (Stryker.NET) | 100 % in Core, Presentation and the CLI's parsing logic |
 | Analyzers | All .NET rules on, warnings are errors, complexity ≤ 10 and maintainability ≥ 60 per method |

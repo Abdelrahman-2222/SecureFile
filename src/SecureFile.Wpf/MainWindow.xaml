@@ -72,20 +72,20 @@
                  asks for the old password once and applies no rules to it. -->
             <StackPanel Visibility="{Binding IsEncrypting, Converter={StaticResource BoolToVisibility}}">
                 <ProgressBar AutomationProperties.AutomationId="PasswordStrengthBar" AutomationProperties.Name="Password strength"
-                             Value="{Binding StrengthPercent, Mode=OneWay}" Minimum="0" Maximum="100" Height="6" Margin="0,8,0,0">
+                             Value="{Binding PasswordEntry.StrengthPercent, Mode=OneWay}" Minimum="0" Maximum="100" Height="6" Margin="0,8,0,0">
                     <ProgressBar.Style>
                         <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Strength}" Value="TooShort">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="TooShort">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Strength}" Value="Weak">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="Weak">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Strength}" Value="Fair">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="Fair">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Strength}" Value="Strong">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="Strong">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -94,25 +94,25 @@
                 </ProgressBar>
                 <!-- The text takes the colour of the bar; the words carry the meaning too, colour is only an extra cue. -->
                 <TextBlock x:Name="StrengthLabel" AutomationProperties.AutomationId="PasswordStrengthText"
-                           Text="{Binding StrengthText}" TextWrapping="Wrap" Margin="0,4,0,0">
+                           Text="{Binding PasswordEntry.StrengthText}" TextWrapping="Wrap" Margin="0,4,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="FontSize" Value="14" />
                             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Strength}" Value="TooShort">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="TooShort">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Strength}" Value="Weak">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="Weak">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Strength}" Value="Fair">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="Fair">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Strength}" Value="Strong">
+                                <DataTrigger Binding="{Binding PasswordEntry.Strength}" Value="Strong">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding StrengthText}" Value="">
+                                <DataTrigger Binding="{Binding PasswordEntry.StrengthText}" Value="">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -143,20 +143,20 @@
                     </TextBox>
                 </Grid>
                 <!-- Collapsed while empty, so an unused line does not leave a gap. -->
-                <TextBlock AutomationProperties.AutomationId="PasswordMatchText" Text="{Binding PasswordMatchText}"
+                <TextBlock AutomationProperties.AutomationId="PasswordMatchText" Text="{Binding PasswordEntry.PasswordMatchText}"
                            TextWrapping="Wrap" Margin="0,4,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="FontSize" Value="14" />
                             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding PasswordsMatch}" Value="True">
+                                <DataTrigger Binding="{Binding PasswordEntry.PasswordsMatch}" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding IsPasswordMismatch}" Value="True">
+                                <DataTrigger Binding="{Binding PasswordEntry.IsPasswordMismatch}" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding PasswordMatchText}" Value="">
+                                <DataTrigger Binding="{Binding PasswordEntry.PasswordMatchText}" Value="">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>

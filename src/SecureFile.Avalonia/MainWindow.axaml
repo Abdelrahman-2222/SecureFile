@@ -101,32 +101,32 @@
             <Label Content="_Password" Target="{Binding #PasswordInput}" Margin="0,16,0,4" Padding="0" FontSize="14" />
             <TextBox x:Name="PasswordInput" Classes="password" AutomationProperties.AutomationId="PasswordInput"
                      AutomationProperties.Name="Password"
-                     Text="{Binding Password}" IsEnabled="{Binding CanEditInputs}"
+                     Text="{Binding PasswordEntry.Password}" IsEnabled="{Binding CanEditInputs}"
                      RevealPassword="{Binding #ShowPasswordCheck.IsChecked, FallbackValue=False}" />
 
             <!-- Only when a password is being chosen (encrypting): strength advice and the confirmation box. -->
             <StackPanel IsVisible="{Binding IsEncrypting}">
                 <ProgressBar x:Name="StrengthBar" AutomationProperties.AutomationId="PasswordStrengthBar"
                              AutomationProperties.Name="Password strength"
-                             Value="{Binding StrengthPercent, Mode=OneWay}" Minimum="0" Maximum="100" Height="6"
+                             Value="{Binding PasswordEntry.StrengthPercent, Mode=OneWay}" Minimum="0" Maximum="100" Height="6"
                              MinHeight="6" Margin="0,8,0,0" />
                 <TextBlock x:Name="StrengthLabel" AutomationProperties.AutomationId="PasswordStrengthText"
-                           Text="{Binding StrengthText}" TextWrapping="Wrap" Margin="0,4,0,0"
-                           IsVisible="{Binding StrengthText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                           Text="{Binding PasswordEntry.StrengthText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           IsVisible="{Binding PasswordEntry.StrengthText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                 <Label Content="Co_nfirm password" Target="{Binding #ConfirmInput}" Margin="0,12,0,4" Padding="0" FontSize="14" />
                 <TextBox x:Name="ConfirmInput" Classes="password" AutomationProperties.AutomationId="ConfirmInput"
                          AutomationProperties.Name="Confirm password"
-                         Text="{Binding ConfirmPassword}" IsEnabled="{Binding CanEditInputs}"
+                         Text="{Binding PasswordEntry.ConfirmPassword}" IsEnabled="{Binding CanEditInputs}"
                          RevealPassword="{Binding #ShowPasswordCheck.IsChecked, FallbackValue=False}">
                     <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding RunPrimaryCommand}" />
                     </TextBox.KeyBindings>
                 </TextBox>
-                <TextBlock AutomationProperties.AutomationId="PasswordMatchText" Text="{Binding PasswordMatchText}"
+                <TextBlock AutomationProperties.AutomationId="PasswordMatchText" Text="{Binding PasswordEntry.PasswordMatchText}"
                            TextWrapping="Wrap" Margin="0,4,0,0"
-                           Classes.success="{Binding PasswordsMatch}" Classes.critical="{Binding IsPasswordMismatch}"
-                           IsVisible="{Binding PasswordMatchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                           Classes.success="{Binding PasswordEntry.PasswordsMatch}" Classes.critical="{Binding PasswordEntry.IsPasswordMismatch}"
+                           IsVisible="{Binding PasswordEntry.PasswordMatchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
 
             <CheckBox x:Name="ShowPasswordCheck" AutomationProperties.AutomationId="ShowPasswordCheck"

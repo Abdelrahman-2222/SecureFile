@@ -34,6 +34,7 @@ public sealed class MainViewModelTests
         Assert.Equal(MainViewState.NoFile, viewModel.State);
         Assert.Null(viewModel.SelectedFile);
         Assert.Equal("No file selected.", viewModel.FileSummary);
+        Assert.Equal(string.Empty, viewModel.ProgressText);
         Assert.True(viewModel.BrowseCommand.CanExecute(null));
         Assert.False(viewModel.EncryptCommand.CanExecute(null));
         Assert.False(viewModel.DecryptCommand.CanExecute(null));
@@ -111,7 +112,7 @@ public sealed class MainViewModelTests
 
         Assert.Null(viewModel.SelectedFile);
         Assert.Equal("No file selected.", viewModel.FileSummary);
-        Assert.Equal(string.Empty, viewModel.Password);
+        Assert.Equal(string.Empty, viewModel.PasswordEntry.Password);
         Assert.True(viewModel.IsSucceeded);
         Assert.False(viewModel.IsFailed);
         Assert.True(viewModel.OpenFolderCommand.CanExecute(null)); // the result is still reachable
@@ -147,8 +148,8 @@ public sealed class MainViewModelTests
     public async Task Encrypt_PasswordTooShort_IsRefusedWithAMessageAndDoesNotCallCore()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
-        viewModel.Password = "short7!";
-        viewModel.ConfirmPassword = "short7!";
+        viewModel.PasswordEntry.Password = "short7!";
+        viewModel.PasswordEntry.ConfirmPassword = "short7!";
         _dialogs.SaveResult = InputPath + ".enc";
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
@@ -162,7 +163,7 @@ public sealed class MainViewModelTests
     public async Task Encrypt_PasswordsDoNotMatch_IsRefusedAndKeepsWhatWasTyped()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
-        viewModel.ConfirmPassword = ValidPassword + "x";
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword + "x";
         _dialogs.SaveResult = InputPath + ".enc";
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
@@ -170,14 +171,14 @@ public sealed class MainViewModelTests
         Assert.Empty(_encryption.Calls);
         Assert.True(viewModel.IsFailed);
         Assert.Contains("not the same", viewModel.StatusMessage, StringComparison.Ordinal);
-        Assert.Equal(ValidPassword, viewModel.Password);
+        Assert.Equal(ValidPassword, viewModel.PasswordEntry.Password);
     }
 
     [Fact]
     public async Task Encrypt_ConfirmationDiffersOnlyInCase_IsRefused()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
-        viewModel.ConfirmPassword = ValidPassword.ToUpperInvariant();
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword.ToUpperInvariant();
         _dialogs.SaveResult = InputPath + ".enc";
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
@@ -191,8 +192,8 @@ public sealed class MainViewModelTests
     {
         string encrypted = Path.Combine(Path.GetTempPath(), "report.pdf.enc");
         MainViewModel viewModel = await CreateWithFileAsync(encrypted);
-        viewModel.Password = "old"; // set by another program or version: no rule is applied when decrypting
-        viewModel.ConfirmPassword = string.Empty;
+        viewModel.PasswordEntry.Password = "old"; // set by another program or version: no rule is applied when decrypting
+        viewModel.PasswordEntry.ConfirmPassword = string.Empty;
         _dialogs.SaveResult = Path.Combine(Path.GetTempPath(), "out.pdf");
 
         await viewModel.DecryptCommand.ExecuteAsync(null);
@@ -209,28 +210,7 @@ public sealed class MainViewModelTests
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
 
-        Assert.Equal(string.Empty, viewModel.ConfirmPassword);
-    }
-
-    [Fact]
-    public void StrengthAndMatchTexts_FollowWhatIsTyped()
-    {
-        MainViewModel viewModel = CreateViewModel();
-        Assert.Equal(string.Empty, viewModel.StrengthText);
-        Assert.Equal(string.Empty, viewModel.PasswordMatchText);
-
-        viewModel.Password = "abc";
-        Assert.Contains("Too short", viewModel.StrengthText, StringComparison.Ordinal);
-        Assert.Equal(15, viewModel.StrengthPercent);
-
-        viewModel.Password = "blue river coffee lamp";
-        Assert.Equal("Strong.", viewModel.StrengthText);
-        Assert.Equal(100, viewModel.StrengthPercent);
-
-        viewModel.ConfirmPassword = "blue river";
-        Assert.Contains("don't match", viewModel.PasswordMatchText, StringComparison.Ordinal);
-        viewModel.ConfirmPassword = "blue river coffee lamp";
-        Assert.Equal("Passwords match.", viewModel.PasswordMatchText);
+        Assert.Equal(string.Empty, viewModel.PasswordEntry.ConfirmPassword);
     }
 
     [Theory]
@@ -249,20 +229,6 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void PasswordsMatch_IsTrueOnlyWhenBothAreTheSameAndNotEmpty()
-    {
-        MainViewModel viewModel = CreateViewModel();
-        Assert.False(viewModel.PasswordsMatch); // both empty is not a match
-
-        viewModel.Password = "blue river";
-        Assert.False(viewModel.PasswordsMatch);
-        viewModel.ConfirmPassword = "blue river";
-        Assert.True(viewModel.PasswordsMatch);
-        viewModel.ConfirmPassword = "Blue river";
-        Assert.False(viewModel.PasswordsMatch);
-    }
-
-    [Fact]
     public async Task Encrypt_OnFailure_KeepsFileAndPasswordAndMarksTheMessageAsFailed()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
@@ -272,7 +238,7 @@ public sealed class MainViewModelTests
 
         Assert.True(viewModel.IsFailed);
         Assert.NotNull(viewModel.SelectedFile);
-        Assert.Equal(ValidPassword, viewModel.Password);
+        Assert.Equal(ValidPassword, viewModel.PasswordEntry.Password);
     }
 
     [Theory]
@@ -298,11 +264,11 @@ public sealed class MainViewModelTests
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
 
-        viewModel.Password = string.Empty;
+        viewModel.PasswordEntry.Password = string.Empty;
         Assert.False(viewModel.EncryptCommand.CanExecute(null));
         Assert.False(viewModel.DecryptCommand.CanExecute(null));
 
-        viewModel.Password = " "; // spaces are characters, never trimmed
+        viewModel.PasswordEntry.Password = " "; // spaces are characters, never trimmed
         Assert.True(viewModel.DecryptCommand.CanExecute(null)); // Decrypt applies no password rules
         Assert.False(viewModel.EncryptCommand.CanExecute(null)); // Encrypt also needs a long enough, confirmed password
     }
@@ -314,15 +280,15 @@ public sealed class MainViewModelTests
         Assert.True(viewModel.EncryptCommand.CanExecute(null));
         Assert.True(viewModel.RunPrimaryCommand.CanExecute(null));
 
-        viewModel.ConfirmPassword = ValidPassword + "x"; // typed differently
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword + "x"; // typed differently
         Assert.False(viewModel.EncryptCommand.CanExecute(null));
         Assert.False(viewModel.RunPrimaryCommand.CanExecute(null)); // Enter must not bypass it
 
-        viewModel.ConfirmPassword = ValidPassword;
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         Assert.True(viewModel.EncryptCommand.CanExecute(null));
 
-        viewModel.Password = "short7!";
-        viewModel.ConfirmPassword = "short7!"; // matching but too short
+        viewModel.PasswordEntry.Password = "short7!";
+        viewModel.PasswordEntry.ConfirmPassword = "short7!"; // matching but too short
         Assert.False(viewModel.EncryptCommand.CanExecute(null));
     }
 
@@ -455,7 +421,7 @@ public sealed class MainViewModelTests
         Assert.Equal(MainViewState.FileSelected, viewModel.State);
         Assert.DoesNotContain("Wrong password", viewModel.StatusMessage, StringComparison.Ordinal);
         Assert.NotNull(viewModel.SelectedFile);
-        Assert.Equal(ValidPassword, viewModel.Password);
+        Assert.Equal(ValidPassword, viewModel.PasswordEntry.Password);
     }
 
     [Fact]
@@ -484,7 +450,7 @@ public sealed class MainViewModelTests
         Assert.Equal(MainViewState.Failed, viewModel.State);
         Assert.Equal(InputPath, viewModel.SelectedFile?.FullPath); // the good file stays, with the message about the bad drop
         Assert.Contains("\"gone.bin\"", viewModel.StatusMessage, StringComparison.Ordinal); // and the message names the bad one
-        Assert.Equal(ValidPassword, viewModel.Password);
+        Assert.Equal(ValidPassword, viewModel.PasswordEntry.Password);
     }
 
     [Fact]
@@ -514,10 +480,10 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
 
         string weakPassword = string.Concat("Password", "1234"); // a common word and digits; built so the secrets scan sees no literal
-        viewModel.Password = weakPassword;
-        viewModel.ConfirmPassword = weakPassword;
+        viewModel.PasswordEntry.Password = weakPassword;
+        viewModel.PasswordEntry.ConfirmPassword = weakPassword;
 
-        Assert.Equal(PasswordStrength.Weak, viewModel.Strength);
+        Assert.Equal(PasswordStrength.Weak, viewModel.PasswordEntry.Strength);
         Assert.True(viewModel.EncryptCommand.CanExecute(null)); // advice only: the minimum length is the one rule
         Assert.StartsWith("The password is weak. You can still choose Encrypt file", viewModel.StatusMessage, StringComparison.Ordinal);
     }
@@ -526,15 +492,15 @@ public sealed class MainViewModelTests
     public async Task EnterMovesToConfirm_OnlyWhileANewPasswordStillNeedsItsConfirmation()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
-        viewModel.ConfirmPassword = string.Empty;
+        viewModel.PasswordEntry.ConfirmPassword = string.Empty;
         Assert.True(viewModel.EnterMovesToConfirm); // review items 11 and 30
 
-        viewModel.ConfirmPassword = ValidPassword;
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         Assert.False(viewModel.EnterMovesToConfirm); // both match: Enter encrypts
 
         _detailsReader.IsEncryptedOverride = true;
         MainViewModel decrypting = await CreateWithFileAsync(InputPath + ".enc");
-        decrypting.ConfirmPassword = string.Empty;
+        decrypting.PasswordEntry.ConfirmPassword = string.Empty;
         Assert.False(decrypting.EnterMovesToConfirm); // no confirmation when decrypting
     }
 
@@ -620,8 +586,8 @@ public sealed class MainViewModelTests
         Assert.Equal(MainViewState.FileSelected, viewModel.State);
         Assert.False(viewModel.IsFailed);
         Assert.Equal("other.bin", viewModel.SelectedFile?.Name);
-        Assert.Equal(ValidPassword, viewModel.Password); // the typed password survives a change of file
-        Assert.Equal(ValidPassword, viewModel.ConfirmPassword);
+        Assert.Equal(ValidPassword, viewModel.PasswordEntry.Password); // the typed password survives a change of file
+        Assert.Equal(ValidPassword, viewModel.PasswordEntry.ConfirmPassword);
     }
 
     [Fact]
@@ -764,8 +730,8 @@ public sealed class MainViewModelTests
         {
             _dialogs.OpenResult = InputPath;
             await viewModel.BrowseCommand.ExecuteAsync(null);
-            viewModel.Password = ValidPassword;
-            viewModel.ConfirmPassword = ValidPassword;
+            viewModel.PasswordEntry.Password = ValidPassword;
+            viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         }
 
         _dialogs.SaveResult = InputPath + ".enc";
@@ -807,8 +773,8 @@ public sealed class MainViewModelTests
     {
         // Review VM-1: a non-blocking Open dialog (Linux portal) let the user start an operation and then swap the file.
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
-        viewModel.Password = ValidPassword;
-        viewModel.ConfirmPassword = ValidPassword;
+        viewModel.PasswordEntry.Password = ValidPassword;
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         var open = new TaskCompletionSource<string?>();
         _dialogs.PendingOpen = open.Task;
 
@@ -831,8 +797,8 @@ public sealed class MainViewModelTests
     public async Task SaveDialogOpen_LocksInputs_AndEncryptsWithThePasswordCheckedBefore()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
-        viewModel.Password = ValidPassword;
-        viewModel.ConfirmPassword = ValidPassword;
+        viewModel.PasswordEntry.Password = ValidPassword;
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         var save = new TaskCompletionSource<string?>();
         _dialogs.PendingSave = save.Task;
 
@@ -843,7 +809,7 @@ public sealed class MainViewModelTests
         Assert.False(viewModel.BrowseCommand.CanExecute(null));
         Assert.False(viewModel.OpenFilesCommand.CanExecute(null)); // the windows show no copy cursor while busy (item 12)
         Assert.False(viewModel.DecryptCommand.CanExecute(null));
-        viewModel.Password = "x"; // a dialog that does not block the window (Linux portal) let the user type
+        viewModel.PasswordEntry.Password = "x"; // a dialog that does not block the window (Linux portal) let the user type
 
         save.SetResult(InputPath + ".enc");
         await running;
@@ -899,16 +865,16 @@ public sealed class MainViewModelTests
         await viewModel.BrowseCommand.ExecuteAsync(null);
         Assert.Equal("Enter a password of at least 8 characters.", viewModel.StatusMessage);
 
-        viewModel.Password = "short";
+        viewModel.PasswordEntry.Password = "short";
         Assert.StartsWith("The password is too short", viewModel.StatusMessage, StringComparison.Ordinal);
 
-        viewModel.Password = "blue river coffee lamp";
+        viewModel.PasswordEntry.Password = "blue river coffee lamp";
         Assert.Equal("Type the password again to confirm it.", viewModel.StatusMessage);
 
-        viewModel.ConfirmPassword = "blue river";
+        viewModel.PasswordEntry.ConfirmPassword = "blue river";
         Assert.Equal("The two passwords are not the same yet.", viewModel.StatusMessage); // typed, but not acceptable: not "enter the password"
 
-        viewModel.ConfirmPassword = "blue river coffee lamp";
+        viewModel.PasswordEntry.ConfirmPassword = "blue river coffee lamp";
         Assert.Equal("Ready. Choose Encrypt file.", viewModel.StatusMessage);
     }
 
@@ -920,7 +886,7 @@ public sealed class MainViewModelTests
         await viewModel.BrowseCommand.ExecuteAsync(null);
         Assert.Equal("Enter the password that was used to encrypt this file.", viewModel.StatusMessage);
 
-        viewModel.Password = "old";
+        viewModel.PasswordEntry.Password = "old";
 
         Assert.Equal("Ready. Choose Decrypt file.", viewModel.StatusMessage); // no length rule when decrypting
     }
@@ -933,7 +899,7 @@ public sealed class MainViewModelTests
         await viewModel.EncryptCommand.ExecuteAsync(null);
         Assert.True(viewModel.IsFailed);
 
-        viewModel.ConfirmPassword = "x";
+        viewModel.PasswordEntry.ConfirmPassword = "x";
 
         Assert.False(viewModel.IsFailed);
         Assert.Equal("The two passwords are not the same yet.", viewModel.StatusMessage);
@@ -946,28 +912,10 @@ public sealed class MainViewModelTests
         _dialogs.SaveResult = InputPath + ".enc";
         await viewModel.EncryptCommand.ExecuteAsync(null);
 
-        viewModel.Password = "something typed after";
+        viewModel.PasswordEntry.Password = "something typed after";
 
         Assert.True(viewModel.IsSucceeded);
         Assert.StartsWith("Encrypted copy saved as", viewModel.StatusMessage, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void PasswordMatchText_PromptsForTheConfirmationAndOnlyMismatchIsFlagged()
-    {
-        MainViewModel viewModel = CreateViewModel();
-        viewModel.Password = "short";
-        Assert.Equal(string.Empty, viewModel.PasswordMatchText); // too short: the strength line speaks, not this one
-
-        viewModel.Password = "blue river coffee lamp";
-        Assert.Equal("Type the password again to confirm it.", viewModel.PasswordMatchText);
-        Assert.False(viewModel.IsPasswordMismatch); // a prompt is not an error
-
-        viewModel.ConfirmPassword = "blue";
-        Assert.True(viewModel.IsPasswordMismatch);
-        viewModel.ConfirmPassword = "blue river coffee lamp";
-        Assert.False(viewModel.IsPasswordMismatch);
-        Assert.True(viewModel.PasswordsMatch);
     }
 
     [Fact]
@@ -1126,8 +1074,8 @@ public sealed class MainViewModelTests
         char loneSurrogate = (char)0xD800; // lives in the body: xUnit v3 cannot serialize it in InlineData
         // Long enough and confirmed, so only the surrogate can stop it (a short one hid the check from Stryker).
         string broken = "abcdefgh" + loneSurrogate;
-        viewModel.Password = broken;
-        viewModel.ConfirmPassword = broken;
+        viewModel.PasswordEntry.Password = broken;
+        viewModel.PasswordEntry.ConfirmPassword = broken;
         _dialogs.SaveResult = InputPath + ".enc";
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
@@ -1141,7 +1089,7 @@ public sealed class MainViewModelTests
     public async Task Decrypt_PasswordWithLoneSurrogate_ShowsMessageAndDoesNotCallCore()
     {
         MainViewModel viewModel = await CreateWithFileAsync(Path.Combine(Path.GetTempPath(), "report.pdf.enc"));
-        viewModel.Password = "ab" + (char)0xDC00;
+        viewModel.PasswordEntry.Password = "ab" + (char)0xDC00;
         _dialogs.SaveResult = InputPath;
 
         await viewModel.DecryptCommand.ExecuteAsync(null);
@@ -1151,34 +1099,16 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void StrengthText_WeakAndFair_GiveTheirSentences()
-    {
-        MainViewModel viewModel = CreateViewModel();
-
-        string commonWord = "Password1234";
-        string mixedCharacters = "Hjkmnp7!x";
-
-        viewModel.Password = commonWord;
-        string weak = viewModel.StrengthText;
-        viewModel.Password = mixedCharacters;
-        string fair = viewModel.StrengthText;
-
-        Assert.Equal("Weak: avoid repeats, sequences and common words. A few unrelated words are safer.", weak);
-        Assert.Equal("Fair.", fair);
-        Assert.Equal(string.Empty, viewModel.ProgressText);
-    }
-
-    [Fact]
     public async Task NewPassword_OfExactlyTheMinimumLength_AsksForConfirmationAndEncrypts()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
         string exact = new('k', PasswordStrengthEvaluator.MinimumLength);
-        viewModel.ConfirmPassword = string.Empty;
-        viewModel.Password = exact[1..];
-        string tooShortHint = viewModel.PasswordMatchText;
-        viewModel.Password = exact;
-        string hint = viewModel.PasswordMatchText;
-        viewModel.ConfirmPassword = exact;
+        viewModel.PasswordEntry.ConfirmPassword = string.Empty;
+        viewModel.PasswordEntry.Password = exact[1..];
+        string tooShortHint = viewModel.PasswordEntry.PasswordMatchText;
+        viewModel.PasswordEntry.Password = exact;
+        string hint = viewModel.PasswordEntry.PasswordMatchText;
+        viewModel.PasswordEntry.ConfirmPassword = exact;
         _dialogs.SaveResult = InputPath + ".enc";
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
@@ -1215,8 +1145,8 @@ public sealed class MainViewModelTests
         _dialogs.SaveResult = InputPath + ".enc";
         await viewModel.EncryptCommand.ExecuteAsync(null);
         await viewModel.OpenFilesCommand.ExecuteAsync([InputPath]);
-        viewModel.Password = ValidPassword;
-        viewModel.ConfirmPassword = ValidPassword;
+        viewModel.PasswordEntry.Password = ValidPassword;
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         _encryption.ExceptionToThrow = new IOException("disk gone");
 
         await viewModel.EncryptCommand.ExecuteAsync(null);
@@ -1310,11 +1240,11 @@ public sealed class MainViewModelTests
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath);
         string exact = new('k', PasswordStrengthEvaluator.MinimumLength);
-        viewModel.ConfirmPassword = string.Empty;
+        viewModel.PasswordEntry.ConfirmPassword = string.Empty;
 
-        viewModel.Password = exact;
+        viewModel.PasswordEntry.Password = exact;
         string guidance = viewModel.StatusMessage;
-        viewModel.ConfirmPassword = exact;
+        viewModel.PasswordEntry.ConfirmPassword = exact;
 
         Assert.Equal("Type the password again to confirm it.", guidance);
         Assert.True(viewModel.EncryptCommand.CanExecute(null));
@@ -1324,7 +1254,7 @@ public sealed class MainViewModelTests
     public async Task Enter_OnAnEncryptedFile_NeedsNoConfirmation()
     {
         MainViewModel viewModel = await CreateWithFileAsync(InputPath + ".enc");
-        viewModel.ConfirmPassword = string.Empty;
+        viewModel.PasswordEntry.ConfirmPassword = string.Empty;
 
         Assert.True(viewModel.RunPrimaryCommand.CanExecute(null));
     }
@@ -1337,7 +1267,7 @@ public sealed class MainViewModelTests
         await viewModel.EncryptCommand.ExecuteAsync(null);
         string success = viewModel.StatusMessage;
 
-        viewModel.Password = "abc";
+        viewModel.PasswordEntry.Password = "abc";
 
         Assert.Equal(MainViewState.Succeeded, viewModel.State);
         Assert.Equal(success, viewModel.StatusMessage);
@@ -1348,7 +1278,7 @@ public sealed class MainViewModelTests
     {
         (MainViewModel viewModel, TaskCompletionSource release, Task running) = await StartEncryptionAsync();
 
-        viewModel.Password = "abc";
+        viewModel.PasswordEntry.Password = "abc";
 
         Assert.Equal(MainViewState.Working, viewModel.State);
         Assert.Equal("Encrypting…", viewModel.StatusMessage);
@@ -1466,8 +1396,8 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = CreateViewModel();
         _dialogs.OpenResult = path;
         await viewModel.BrowseCommand.ExecuteAsync(null);
-        viewModel.Password = ValidPassword;
-        viewModel.ConfirmPassword = ValidPassword;
+        viewModel.PasswordEntry.Password = ValidPassword;
+        viewModel.PasswordEntry.ConfirmPassword = ValidPassword;
         return viewModel;
     }
 }
