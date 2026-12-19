@@ -75,7 +75,7 @@ The `Hash` line must match the code you were given. If it does not, do not run i
 
 - Your locked files: wherever you saved them, named `something.enc`.
 - A small log of errors (never your password or file contents): `%LOCALAPPDATA%\SecureFile\logs\securefile.log`. If you
-  report a problem, you may attach it; it contains file paths, so look at it first.
+  report a problem, you may attach it; file paths are replaced by `<path>`, but look at it first anyway.
 - To remove the app: delete the folder. It writes nothing else.
 
 Thank you!

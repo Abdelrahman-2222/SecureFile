@@ -2010,3 +2010,26 @@ reviewers and employers to reuse); signing the builds now (decision ADR-15, stil
 
 **Still open / waiting on the user.** Switching the repository to public, private vulnerability reporting and rulesets,
 sharing the tester link; the items in NEXT_STEP_PROMPT.
+
+## Audit refactor for v0.1.0-beta4 (2026-12-15 to 2026-12-19)
+
+**What was done.** A file-by-file audit with no new features. Rules that were copied between the windows and the CLI now
+have one home in Presentation (`OutputPaths`, `PasswordRules`, `SafetyNetPolicy`, `FocusTarget`), and `MainViewModel` is
+split by topic. Bugs fixed on the way: long non-Latin names on Linux and macOS, a run that turns round counted one short,
+the "file in use" message on Linux and macOS, a stacked must-close message, the CLI's misleading success text, and the
+password caret after unticking "Show password". Tests went from 712 to 752.
+
+**Why.**
+- *One copy per rule:* two copies drift. The CLI still had the old success text after the windows were corrected.
+- *Explorer by full path:* Windows looks for a bare `explorer.exe` in the current folder and on PATH, so a planted copy
+  could run.
+- *A test can hide a bug:* the "Show password" UI test pressed End before typing, and so never saw that the caret was at
+  the start. Running TESTPLAN A17 on the real window did. A UI test should do what a user does, with no helping keys.
+- *Find the cause of a flaky test:* about one full run in two failed because Kaspersky's System Watcher leaves backup
+  copies of temp files. Its own reports showed it. The tests leave out exactly that name shape, and one test proves that
+  the app's own temp name is never left out.
+
+**Alternatives not taken.** Switching the antivirus off, or repeating failed tests until they pass (both hide the problem);
+reflection to set the caret of a `PasswordBox` (the public `EditingCommands.MoveToDocumentEnd` does it).
+
+**Still open.** The release steps, a person's run on a real Mac and Linux desktop, and the items in NEXT_STEP_PROMPT.

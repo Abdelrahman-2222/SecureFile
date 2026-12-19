@@ -250,7 +250,7 @@ before the rename. That is now written down as "verify-then-commit"; an extra HM
 | 8 | UI thread blocked (5.2) | never > 50 ms | by code review: work off the UI thread; profiler run pending | **Open** (user checklist, VS profiler) |
 | 9 | Published size (5.2, 7.5) | reported per architecture | WPF win-x64 134 MB (65 MB compressed); CLI 12.6-14.5 MB exe, 5.3-5.9 MB archives; Avalonia trimmed 35-40 MB (archives 15-17 MB), WPF vs Avalonia in 7.5; Native AOT not measured | Reported |
 | 10 | Complexity / maintainability (5.3) | <= 10 / >= 60 | worst 7 / lowest 60 (Core) | Met |
-| 11 | Coverage Core (5.3) | >= 90 % lines, >= 85 % branches | 98.7 % / 98.6 % | Met |
+| 11 | Coverage Core (5.3) | >= 90 % lines, >= 85 % branches | 97.9 % / 95.9 % (2026-12-19, Core tests alone; Stage 5 measured 98.7 % / 98.6 % with every test project) | Met |
 | 12 | Coverage Presentation (5.3) | >= 85 % | 95.8 % lines, about 91 % branches | Met |
 | 13 | Mutation score Core (5.3) | >= 80 % (goal 100 %) | 100 % of the 379 tested mutants; 207 further mutants are disabled, each with a written reason (35 % of all 586 generated), one timeout counts as killed | Met |
 | 13b | Mutation score Presentation and CLI logic (9.1) | >= 80 % | 100 % each (343 + 1 timeout; 120 of 120), survivors killed or justified (§9.1) | Met |
