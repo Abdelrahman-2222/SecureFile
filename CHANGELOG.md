@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-beta4] - 2026-12-19
+
+A quality release: bug fixes and an internal clean-up, no new features in the apps. Tag `v0.1.0-beta4`, branch
+`release/v0.1.0-beta4`; the downloads are the same set as beta3. Files encrypted with an earlier beta use the same format.
+
+### Known issues
+
+- Kaspersky's System Watcher (and possibly other antivirus programs) may keep its own backup copy of the app's temporary
+  file, named `.~<NAME>.<8 hex>.SECUREFILE-TMP.tmp`, next to the result. After a decryption such a copy can hold readable
+  data. The app cannot prevent or find it; look for it if the folder is shared.
+- The macOS and Linux programs are still a preview: no person has used them on a real Mac or Linux desktop yet.
+
 ### Added
 
 - The repository is prepared for the public: MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue templates,
@@ -16,7 +28,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Every document brought in line with the `v0.1.0-beta3` release and the merged Stage 9.1-9.3 work (README, RELEASING,
   BETA_README, FINAL_GUIDE, plan rows, hand-off).
-- Audit refactor (planned for `v0.1.0-beta4`), no new features:
+- Audit refactor, no new features:
   - Presentation and CLI share one copy of the suggested result names, the same-file check, the password checks and
     messages (`OutputPaths`, `PasswordRules`) and the cancel message.
   - `MainViewModel` is split into partial files for the password, the progress and the status texts.

@@ -17,7 +17,7 @@ One engine, four front ends: a **WPF app for Windows**, an **Avalonia window for
 **command line** for all three systems, and the test suite. A file locked on one system opens on the others; CI proves
 it on Windows, Ubuntu and macOS for every pull request.
 
-> **Status: pre-release `0.1.0-beta3` (2026-11-25).** The Windows app and the command line are feature-complete and
+> **Status: pre-release `0.1.0-beta4` (2026-12-19).** The Windows app and the command line are feature-complete and
 > tested. The macOS and Linux windows are a **preview**: CI builds and tests them, but no one has used them on a real
 > Mac or Linux desktop yet. Please test on copies of your files. What changed: [CHANGELOG.md](CHANGELOG.md).
 
@@ -34,15 +34,15 @@ it on Windows, Ubuntu and macOS for every pull request.
 
 ## Download
 
-Get the files from the [**latest release**](https://github.com/Abdelrahman-2222/SecureFile/releases) (`v0.1.0-beta3`).
+Get the files from the [**latest release**](https://github.com/Abdelrahman-2222/SecureFile/releases) (`v0.1.0-beta4`).
 
 | You have | The app | Command line |
 |---|---|---|
-| Windows 10 or 11 (64-bit) | `SecureFile-0.1.0-beta3-win-x64.zip` | `securefile-cli-0.1.0-beta3-win-x64.zip` |
-| macOS 14+, Apple chip (**preview**) | `SecureFile-0.1.0-beta3-osx-arm64.tar.gz` | `securefile-cli-0.1.0-beta3-osx-arm64.tar.gz` |
-| macOS 14+, Intel (**preview**) | `SecureFile-0.1.0-beta3-osx-x64.tar.gz` | `securefile-cli-0.1.0-beta3-osx-x64.tar.gz` |
-| Linux x64 (**preview**) | `SecureFile-0.1.0-beta3-linux-x64.tar.gz` | `securefile-cli-0.1.0-beta3-linux-x64.tar.gz` |
-| Linux arm64 (**preview**) | `SecureFile-0.1.0-beta3-linux-arm64.tar.gz` | `securefile-cli-0.1.0-beta3-linux-arm64.tar.gz` |
+| Windows 10 or 11 (64-bit) | `SecureFile-0.1.0-beta4-win-x64.zip` | `securefile-cli-0.1.0-beta4-win-x64.zip` |
+| macOS 14+, Apple chip (**preview**) | `SecureFile-0.1.0-beta4-osx-arm64.tar.gz` | `securefile-cli-0.1.0-beta4-osx-arm64.tar.gz` |
+| macOS 14+, Intel (**preview**) | `SecureFile-0.1.0-beta4-osx-x64.tar.gz` | `securefile-cli-0.1.0-beta4-osx-x64.tar.gz` |
+| Linux x64 (**preview**) | `SecureFile-0.1.0-beta4-linux-x64.tar.gz` | `securefile-cli-0.1.0-beta4-linux-x64.tar.gz` |
+| Linux arm64 (**preview**) | `SecureFile-0.1.0-beta4-linux-arm64.tar.gz` | `securefile-cli-0.1.0-beta4-linux-arm64.tar.gz` |
 
 Each system has a `READ-ME-FIRST-<system>.txt` in the release: how to start it and what to test. More detail:
 [Windows](docs/BETA_README.md), [macOS and Linux](docs/DESKTOP_README.md), [command line](docs/CLI_README.md).
@@ -51,7 +51,7 @@ Nothing to install: the .NET runtime is inside every download.
 **Verify the download.** `SHA256SUMS.txt` in the release lists the SHA-256 of every file. Compare it with yours:
 
 ```powershell
-Get-FileHash .\SecureFile-0.1.0-beta3-win-x64.zip -Algorithm SHA256   # Windows
+Get-FileHash .\SecureFile-0.1.0-beta4-win-x64.zip -Algorithm SHA256   # Windows
 ```
 
 On macOS use `shasum -a 256 <file>`, on Linux `sha256sum <file>`. If the codes differ, do not run the file. This proves

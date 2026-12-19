@@ -8,8 +8,8 @@ derived from a password with PBKDF2-HMAC-SHA256 and HKDF. The design and its rea
 
 | Version | Supported |
 |---|---|
-| `0.1.0-beta3` (latest pre-release) and `main` | ✅ |
-| `0.1.0-beta2`, `0.1.0-beta1` | ❌ (kept for the record; please update) |
+| `0.1.0-beta4` (latest pre-release) and `main` | ✅ |
+| `0.1.0-beta3`, `0.1.0-beta2`, `0.1.0-beta1` | ❌ (kept for the record; please update) |
 
 ## Reporting a vulnerability
 

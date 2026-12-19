@@ -4,7 +4,7 @@ The one document to read before defending the project. It explains what the app 
 important decision was made (with the alternatives), how it is tested and measured, and what it does **not** do.
 Each section points to the file where the detail lives, so any line can be traced back to code or a test.
 
-Version: 0.1.0-beta3 · Written 2026-11-25 (Stage 9.2), updated for the beta3 release · Plan §14.1
+Version: 0.1.0-beta4 · Written 2026-11-25 (Stage 9.2), updated 2026-12-19 for the beta4 release · Plan §14.1
 
 ---
 
@@ -51,7 +51,7 @@ not in the repository yet.
 
 ## 2. How to run it and how to build it
 
-**End user (Windows):** download `SecureFile-0.1.0-beta3-win-x64.zip` from the GitHub release, check its SHA-256 against
+**End user (Windows):** download `SecureFile-0.1.0-beta4-win-x64.zip` from the GitHub release, check its SHA-256 against
 the line in `SHA256SUMS.txt` (`Get-FileHash`), unzip, double-click `SecureFile.exe`. Nothing to install (self-contained single
 file, ADR-11). The binaries are not code-signed, so SmartScreen warns once ("More info" → "Run anyway"); see
 `docs/BETA_README.md`. Command line: `docs/CLI_README.md`.
@@ -377,7 +377,7 @@ SHA-256; CI on three systems; a final review with every finding fixed or recorde
 
 - No code signing (ADR-15 proposed; costs money) → SmartScreen/Gatekeeper warnings.
 - macOS/Linux windows and CLI were run only by CI, never by a person on a real machine (preview label).
-- Windows on ARM build exists but was never run on ARM hardware (still held back in beta3).
+- Windows on ARM build exists but was never run on ARM hardware (still held back in beta4).
 - Throughput and warm-start targets missed (explained above).
 - Not yet done by a person: screen-reader check, high contrast and small screens (B3), cold start after reboot, UI
   thread profile (< 50 ms blocks), usability session with real users.
