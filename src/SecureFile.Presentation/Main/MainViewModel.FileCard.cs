@@ -3,7 +3,7 @@ using SecureFile.Core.Files;
 
 namespace SecureFile.Presentation.Main;
 
-/// <summary>The file card's tooltip (review items 16 and 33).</summary>
+/// <summary>The tooltips of the file card (review items 16 and 33) and of the Encrypt and Decrypt buttons.</summary>
 /// <remarks>A second file for the same class, only to keep each file small.</remarks>
 public sealed partial class MainViewModel
 {
@@ -17,6 +17,12 @@ public sealed partial class MainViewModel
     /// full folder is shown here on purpose: it is on the user's own screen, unlike the log, which never holds paths.
     /// </remarks>
     public string? FileCardToolTip => SelectedFile is null ? null : DescribeFile(SelectedFile, CultureInfo.CurrentCulture);
+
+    /// <summary>Gets the Encrypt button's tooltip: why it is off for an encrypted file, or <see langword="null"/> (no tooltip) while it is offered.</summary>
+    public string? EncryptButtonToolTip => IsEncryptOffered ? null : "This file is already encrypted. Use Decrypt.";
+
+    /// <summary>Gets the Decrypt button's tooltip: why it is off for a file that is not ours, or <see langword="null"/> (no tooltip) while it is offered.</summary>
+    public string? DecryptButtonToolTip => IsDecryptOffered ? null : "This file is not encrypted by SecureFile. Use Encrypt.";
 
     /// <summary>Builds the four tooltip lines for a file.</summary>
     /// <param name="file">The chosen file.</param>

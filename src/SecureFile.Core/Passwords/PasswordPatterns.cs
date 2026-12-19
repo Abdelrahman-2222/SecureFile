@@ -66,13 +66,31 @@ internal static class PasswordPatterns
         for (int i = 1; i < text.Length; i++)
         {
             int step = text[i] - text[i - 1];
-            bool continues = Math.Abs(step) == 1 && (direction == 0 || step == direction);
-            run = continues ? run + 1 : 1;
-            direction = continues ? step : 0;
+            run = NextRunLength(run, direction, step);
+            direction = Math.Abs(step) == 1 ? step : 0;
             longest = Math.Max(longest, run);
         }
 
         return longest;
+    }
+
+    /// <summary>Works out how long the current run is after one more character.</summary>
+    /// <param name="run">The run length up to the previous character.</param>
+    /// <param name="direction">The direction of that run: +1, -1, or 0 when there is none.</param>
+    /// <param name="step">The difference between the new character and the previous one.</param>
+    /// <returns>The run length including the new character.</returns>
+    /// <remarks>
+    /// Any new step, including one that turns round ("456" then "54"), starts a run of two, not one: "654" is three in
+    /// a row. Counting it as one let <c>kq!Z45654321</c> (a six-character falling run) be rated Strong.
+    /// </remarks>
+    private static int NextRunLength(int run, int direction, int step)
+    {
+        if (Math.Abs(step) != 1)
+        {
+            return 1;
+        }
+
+        return step == direction ? run + 1 : 2;
     }
 
     /// <summary>Checks the letters of the password against the common list, as typed and with look-alike characters read as letters.</summary>

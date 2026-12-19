@@ -14,8 +14,8 @@ public interface IFileDetailsReader
     /// </summary>
     /// <param name="filePath">The path of the file to describe. Relative paths are resolved from the current folder.</param>
     /// <returns>
-    /// A <b>snapshot</b> of the file's details at the moment of the call. The file is only looked up, never opened,
-    /// so the details can be out of date later and do not prove the file can be read.
+    /// A <b>snapshot</b> of the file's details at the moment of the call. The file is looked up and its first 4
+    /// bytes are read (a failed read gives <c>IsEncrypted = false</c>), so the details can be out of date later and do not prove the file can be read.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="filePath"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
@@ -36,7 +36,7 @@ public interface IFileDetailsReader
     /// <exception cref="IOException">The path is a symbolic link whose chain is circular or too long to follow.</exception>
     /// <remarks>
     /// <para>
-    /// Both exception types above derive from <see cref="IOException"/>, so a caller can handle every file-system
+    /// All the exception types above derive from <see cref="IOException"/>, so a caller can handle every file-system
     /// problem with one <c>catch (IOException)</c>.
     /// </para>
     /// <para>

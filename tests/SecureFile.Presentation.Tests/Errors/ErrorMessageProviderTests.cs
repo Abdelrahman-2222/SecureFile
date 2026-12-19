@@ -73,10 +73,28 @@ public sealed class ErrorMessageProviderTests
     [InlineData(17, Exists)]
     [InlineData(unchecked((int)0x80070020), InUse)]
     [InlineData(unchecked((int)0x80070021), InUse)]
+    [InlineData(11, InUse)]
+    [InlineData(35, InUse)]
     [InlineData(5, OtherIo)]
     public void IoException_MessageFollowsTheErrorCode(int hResult, string expected)
     {
         Assert.Equal(expected, ErrorMessageProvider.GetMessage(new IOException("x", hResult)));
+    }
+
+    [Fact]
+    public void FileHeldOpenByAnotherHandle_SaysInUse()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            using FileStream holder = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            IOException error = Assert.ThrowsAny<IOException>(() => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read).Dispose());
+            Assert.Equal(InUse, ErrorMessageProvider.GetMessage(error));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text;
 
 namespace SecureFile.Core.Files;
 
@@ -44,10 +45,20 @@ internal static class AtomicFileWriter
     private const int RandomPartLength = 8;
 
     /// <summary>
-    /// How many characters of the output name the temp name keeps. Most file systems allow 255 characters per name,
-    /// and the temp name adds 26, so a long (but valid) output name must be shortened (design review 1.5, F11).
+    /// How many characters of the output name the temp name keeps. NTFS allows 255 UTF-16 characters per name, and the
+    /// temp name adds 26, so a long (but valid) output name must be shortened (design review 1.5, F11).
     /// </summary>
     internal const int MaximumNamePartLength = 100;
+
+    /// <summary>
+    /// How many UTF-8 bytes of the output name the temp name keeps: Linux (ext4) and macOS (APFS) allow 255 bytes per
+    /// name, minus the 26 ASCII bytes the temp name adds.
+    /// </summary>
+    /// <remarks>
+    /// 100 characters is not enough on its own: 80 Chinese characters are 240 bytes, so the output name is valid but
+    /// its temp name would not be, and the file could not be encrypted or decrypted at all.
+    /// </remarks>
+    internal const int MaximumNamePartBytes = 255 - 26;
 
     /// <summary>
     /// Creates a temp file next to <paramref name="outputFilePath"/>, lets <paramref name="writeContent"/> fill it,
@@ -260,17 +271,37 @@ internal static class AtomicFileWriter
     {
         string folder = Path.GetDirectoryName(outputFilePath)
             ?? throw new ArgumentException("The output path must name a file inside a folder.", nameof(outputFilePath));
-        string fileName = Path.GetFileName(outputFilePath);
-        // Stryker disable once Equality : at exactly 100 characters, cutting to 100 changes nothing (equivalent mutant)
-        if (fileName.Length > MaximumNamePartLength)
-        {
-            // Never cut between the two halves of an emoji or other surrogate pair (Review Board 1.5, F9).
-            int cutLength = char.IsHighSurrogate(fileName[MaximumNamePartLength - 1]) ? MaximumNamePartLength - 1 : MaximumNamePartLength;
-            fileName = fileName[..cutLength];
-        }
-
+        string fileName = ShortenNamePart(Path.GetFileName(outputFilePath));
         string randomPart = RandomNumberGenerator.GetHexString(RandomPartLength, lowercase: true);
         return Path.Combine(folder, $"{TempFilePrefix}{fileName}.{randomPart}{TempFileSuffix}");
+    }
+
+    /// <summary>
+    /// Cuts the output name to at most <see cref="MaximumNamePartLength"/> characters and
+    /// <see cref="MaximumNamePartBytes"/> UTF-8 bytes, never between the two halves of a surrogate pair.
+    /// </summary>
+    /// <param name="fileName">The output file name.</param>
+    /// <returns>The name itself when it fits; otherwise its longest start that fits.</returns>
+    /// <remarks>
+    /// Never cutting inside a surrogate pair keeps an emoji from becoming an invalid half (Review Board 1.5, F9).
+    /// Complexity: O(n) for an n-character name; the byte count is checked once per removed character, at most 100 times.
+    /// </remarks>
+    private static string ShortenNamePart(string fileName)
+    {
+        // Stryker disable once Equality : at exactly 100 characters, cutting to 100 changes nothing (equivalent mutant)
+        int length = Math.Min(fileName.Length, MaximumNamePartLength);
+        while (length > 0 && Encoding.UTF8.GetByteCount(fileName.AsSpan(0, length)) > MaximumNamePartBytes)
+        {
+            length--;
+        }
+
+        // Stryker disable once Equality : a name of 0 characters has nothing to split
+        if (length > 0 && length < fileName.Length && char.IsHighSurrogate(fileName[length - 1]))
+        {
+            length--;
+        }
+
+        return fileName[..length];
     }
 
     /// <summary>Deletes a file if possible, without throwing.</summary>

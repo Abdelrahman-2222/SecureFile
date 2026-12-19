@@ -1,6 +1,10 @@
 # Next step: copy-paste prompts for new chats (Stage 9.0b production gaps, then 9.4 demo video and the next release)
 
-Last finished (2026-11-25):
+Now (2026-12-19): the audit refactor and its bug fixes are in PR #21 (752 tests; no new features). After the merge comes
+`v0.1.0-beta4`, a quality release, with the steps in `docs/RELEASING.md`: move `[Unreleased]` in the changelog, change beta3
+to beta4 in the documents, tag, build, publish. It does not wait for Prompt A.
+
+Finished on 2026-11-25:
 - Stage 9.1-9.3 merged as PR #11 (`3cfb5b2`). CI on main green: the WPF FlaUI step (5/5) and the Linux/macOS-only
   tests (device file, folder links) on Ubuntu and macOS. 9.1: 34 findings, none High, 31 fixed, 3 recorded
   (`docs/REVIEW_BACKLOG.md` §F); Stryker 100 % in Core, Presentation and the CLI logic. 9.2 `docs/FINAL_GUIDE.md`,
@@ -19,8 +23,8 @@ Last finished (2026-11-25):
 - [ ] Share the Google Drive link with testers; collect answers per system (macOS/Linux: C19/C21).
 - [ ] Narrator check (UI-2): with Narrator on, a status change (wrong password, success) is read out once.
 - [ ] Rehearse the deck once with the speaker notes; add the three demo screenshots (`docs/SCREENSHOTS_NEEDED.md`).
-- [ ] Run the new TESTPLAN rows by hand on the WPF app: B8-B10, E2-E6, H2 (and A19-A22 split in Stage 9.1).
-- [x] **Antivirus (C4):** Kaspersky exclusion for `%TEMP%\SecureFile*\` added 2026-11-25 (the gate then passed first time).
+- [ ] Run the new TESTPLAN rows by hand on the WPF app: B8-B10, E2-E6, H2, A20, A22 (A17-A19 and A21 were run on 2026-12-19).
+- [x] **Antivirus (C4):** fixed in the tests (2026-12-15). The Kaspersky folder exclusion of 2026-11-25 did not help and can go.
 - [ ] **Stage 5** (`docs/QUALITY_REPORT.md`): cold start, VS profiler, SonarQube, class coupling, decision C1.
 - [ ] **Usability (C6):** a person runs `docs/TESTPLAN.md` and the friends session in `docs/USABILITY.md`.
 - [ ] Decision C7 (code signing, with ADR-15 in Prompt A). C9 is done (first item).
@@ -30,8 +34,8 @@ on GitHub, with their tags, branches and zips, as the record of progress. Every 
 them; never delete, edit or reuse an earlier tag or release, and never overwrite an earlier build in `artifacts/`
 (the publish scripts empty `artifacts/desktop` and `artifacts/cli`: move their contents to `artifacts/archive/` first).
 
-Order: **Prompt A (Stage 9.0b)** first, then **Prompt C (9.4 and the next release)**, because that release must
-contain C24.
+Order after beta4: **Prompt A (Stage 9.0b)** first, then **Prompt C (9.4 and the release after beta4)**, because that
+release must contain C24.
 
 ### Prompt A: Stage 9.0b (C24 common passwords, ADR-15 decision, clean-machine and manual test kit)
 
@@ -75,9 +79,9 @@ and the screenshots from docs/SCREENSHOTS_NEEDED.md taken in the same session. D
 When the user reports results, record them in docs/TESTPLAN.md (sign-off) and docs/SANDBOX_TEST.md, file any bug found
 as a backlog item (fix it now if small), and update plan rows 6.2, 6.3, 9.0 and 9.0b honestly.
 
-KNOWN ENVIRONMENT: Windows 11, Kaspersky makes backup copies of temp files (about 1 full test run in 4 fails a
-"...LeavesNothing" test with an upper-case `.~OUTPUT.*.SECUREFILE-TMP.tmp`: capture the name, re-run); never disable the
-antivirus and never weaken those tests. Scripts need `powershell -ExecutionPolicy Bypass -File ...` or pwsh; capture full
+KNOWN ENVIRONMENT: Windows 11, Kaspersky makes backup copies of temp files; the tests leave out exactly those names
+(`tests/Shared/AntivirusBackupCopies.cs`), so a failing "...LeavesNothing" test is now a real leftover: look into it. Never
+disable the antivirus and never weaken those tests. Scripts need `powershell -ExecutionPolicy Bypass -File ...` or pwsh; capture full
 output to artifacts/*.log. No Mac, no Linux PC, no ARM machine. CI runs Windows, Ubuntu and macOS. Windows Sandbox needs
 the "Windows Sandbox" feature (Windows 11 Pro has it).
 
@@ -109,17 +113,17 @@ file -> right password -> files compare equal -> large file + Cancel: nothing le
 script under scripts/ (no binaries committed). Tell the user how to record it (Windows: Win+Alt+R with Xbox Game Bar,
 or Clipchamp) and where to keep the video (NOT in the repository; attach it to the release or a shared drive). Mark
 row 9.4 done only when the user says the video exists.
-C2. NEXT TESTER RELEASE (with C24): repeat what v0.1.0-beta3 did (docs/RELEASING.md "Release history"): move
+C2. NEXT TESTER RELEASE (with C24): repeat what v0.1.0-beta4 did (docs/RELEASING.md "Release history"): move
 artifacts/desktop and artifacts/cli to artifacts/archive/ first, run scripts/publish-*.ps1 with a NEW label (ask the
-user: beta4 or rc1), build three per-OS folders SecureFile-<label>-for-testers/SecureFile-<label>-<Windows|Linux|macOS>
+user: beta5 or rc1), build three per-OS folders SecureFile-<label>-for-testers/SecureFile-<label>-<Windows|Linux|macOS>
 with a READ-ME-FIRST.txt and SHA256SUMS.txt each, smoke-test the Windows app and CLI, then tag, release branch and a
 GitHub pre-release next to the earlier ones. Update RELEASING and CHANGELOG (move [Unreleased] into the new version).
 KEEP every earlier release: never delete, edit or reuse an earlier tag, release, branch or zip. Ask the user before
 the tag and the release (outward-facing) and show them the notes first.
 
-KNOWN ENVIRONMENT: Windows 11, Kaspersky makes backup copies of temp files (about 1 full test run in 4 fails a
-"...LeavesNothing" test with an upper-case `.~OUTPUT.*.SECUREFILE-TMP.tmp`: capture the name, re-run); never disable the
-antivirus and never weaken those tests. Scripts need `powershell -ExecutionPolicy Bypass -File ...` or pwsh; capture full
+KNOWN ENVIRONMENT: Windows 11, Kaspersky makes backup copies of temp files; the tests leave out exactly those names
+(`tests/Shared/AntivirusBackupCopies.cs`), so a failing "...LeavesNothing" test is now a real leftover: look into it. Never
+disable the antivirus and never weaken those tests. Scripts need `powershell -ExecutionPolicy Bypass -File ...` or pwsh; capture full
 output to artifacts/*.log. No Mac, no Linux PC, no ARM machine. CI runs Windows, Ubuntu and macOS.
 
 RULES: no limit or target is loosened to pass; warnings are errors; XML docs on public and private members; edit with

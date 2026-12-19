@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SecureFile.Core;
@@ -8,6 +7,7 @@ using SecureFile.Core.Files;
 using SecureFile.Core.Passwords;
 using SecureFile.Presentation.Dialogs;
 using SecureFile.Presentation.Errors;
+using SecureFile.Presentation.Files;
 
 namespace SecureFile.Presentation.Main;
 
@@ -34,27 +34,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     internal const string NoFileGuidance = "Any file can be encrypted; a SecureFile file (.enc) is decrypted. The file you choose is never changed.";
 
-    /// <summary>The ending added to a decrypted file's name when the encrypted file does not end in <c>.enc</c>.</summary>
-    private const string DecryptedFileExtension = ".decrypted";
-
     private readonly IFileEncryptionService _encryptionService;
     private readonly IFileDetailsReader _fileDetailsReader;
     private readonly IFileDialogService _fileDialogs;
     private readonly IErrorLog _errorLog;
     private readonly IFolderOpener _folderOpener;
     private readonly TimeProvider _timeProvider;
-
-    /// <summary>When the running operation started, as a <see cref="TimeProvider.GetTimestamp"/> value.</summary>
-    private long _operationStart;
-
-    /// <summary>The shortest time between two screen updates of the progress bar (10 per second).</summary>
-    private static readonly TimeSpan MinimumProgressInterval = TimeSpan.FromMilliseconds(100);
-
-    /// <summary>The percentage at which the throttle never skips an update.</summary>
-    private const int ProgressComplete = 100;
-
-    /// <summary>When (time since <see cref="_operationStart"/>) the progress was last shown; used by the throttle.</summary>
-    private TimeSpan _lastProgressUpdate;
 
     /// <summary>The name of the file being read by Browse or drop; <see langword="null"/> when no read is running.</summary>
     private string? _loadingFileName;
@@ -105,12 +90,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Gets the current state; it decides which commands can run (see <see cref="MainViewState"/>).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy), nameof(CanEditInputs), nameof(IsSucceeded), nameof(IsFailed), nameof(IsProgressIndeterminate))]
-    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFileCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand), nameof(OpenFolderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand), nameof(OpenFolderCommand))]
     public partial MainViewState State { get; private set; } = MainViewState.NoFile;
 
     /// <summary>Gets the details of the chosen file, or <see langword="null"/> when no file is chosen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FileSummary), nameof(FileCardToolTip), nameof(PasswordHint), nameof(IsEncryptOffered), nameof(IsDecryptOffered), nameof(IsEncrypting), nameof(IsDecrypting))]
+    [NotifyPropertyChangedFor(nameof(FileSummary), nameof(FileCardToolTip), nameof(PasswordHint), nameof(IsEncryptOffered), nameof(IsDecryptOffered), nameof(EncryptButtonToolTip), nameof(DecryptButtonToolTip), nameof(IsEncrypting), nameof(IsDecrypting))]
     [NotifyCanExecuteChangedFor(nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand))]
     public partial FileDetails? SelectedFile { get; private set; }
 
@@ -120,15 +105,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Gets a value indicating whether an encrypted file is chosen, so an existing password is being entered.</summary>
     public bool IsDecrypting => SelectedFile is { IsEncrypted: true };
 
-    /// <summary>Gets a value indicating whether the password and its confirmation are the same (and not empty).</summary>
-    public bool PasswordsMatch => Password.Length > 0 && string.Equals(Password, ConfirmPassword, StringComparison.Ordinal);
-
     /// <summary>Gets a value indicating whether the window offers the Encrypt button: not for a file that is already encrypted.</summary>
     /// <remarks>
     /// Only the button is switched off; the command itself still works, because encrypting an encrypted file is
     /// allowed by the design (T-26) and is tested through the command.
     /// </remarks>
-    public bool IsEncryptOffered => !IsEncryptedFileSelected();
+    public bool IsEncryptOffered => !IsDecrypting;
 
     /// <summary>Gets a value indicating whether the window offers the Decrypt button: only for a file that is encrypted (or while none is chosen).</summary>
     /// <remarks>
@@ -137,71 +119,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// is not ours (T-08).
     /// </remarks>
     public bool IsDecryptOffered => SelectedFile is null || SelectedFile.IsEncrypted || HasEncryptedName(SelectedFile);
-
-    /// <summary>Gets the note under the password box: a warning when a password is being chosen, a reminder when decrypting.</summary>
-    /// <remarks>
-    /// "If you forget this password…" matters when the user creates a password (encrypting). For a file that already
-    /// ends in <c>.enc</c> the user is entering an old password, so the note says which one instead.
-    /// </remarks>
-    public string PasswordHint => IsEncryptedFileSelected()
-        ? "Enter the password that was used to encrypt this file."
-        : "If you forget this password, the file cannot be recovered. Nobody can reset it.";
-
-    /// <summary>Gets or sets the password typed by the user. Spaces count as characters and are never trimmed.</summary>
-    /// <remarks>
-    /// A plain <see cref="string"/>: WPF's <c>PasswordBox</c> hands its text over as a string anyway, and the Core API
-    /// takes one (PROJECT_PLAN §5.2 lists the copies we cannot wipe). The window sets it from code-behind, because
-    /// <c>PasswordBox.Password</c> cannot be data-bound on purpose.
-    /// </remarks>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Strength), nameof(StrengthText), nameof(StrengthPercent), nameof(PasswordMatchText), nameof(PasswordsMatch), nameof(IsPasswordMismatch))]
-    [NotifyCanExecuteChangedFor(nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand))]
-    public partial string Password { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the password typed a second time; it is only checked when encrypting (a typo there loses the file for good).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PasswordMatchText), nameof(PasswordsMatch), nameof(IsPasswordMismatch))]
-    [NotifyCanExecuteChangedFor(nameof(EncryptCommand), nameof(RunPrimaryCommand))]
-    public partial string ConfirmPassword { get; set; } = string.Empty;
-
-    /// <summary>Gets the rating of the typed password (advice; only "too short" is enforced, and only when encrypting).</summary>
-    public PasswordStrength Strength => PasswordStrengthEvaluator.Evaluate(Password);
-
-    /// <summary>Gets the strength as a bar fill from 0 to 100 for the window.</summary>
-    public int StrengthPercent => Strength switch
-    {
-        PasswordStrength.Empty => 0,
-        PasswordStrength.TooShort => 15,
-        PasswordStrength.Weak => 35,
-        PasswordStrength.Fair => 65,
-        _ => 100,
-    };
-
-    /// <summary>Gets the sentence that goes with the strength bar; empty while nothing is typed.</summary>
-    public string StrengthText => Strength switch
-    {
-        PasswordStrength.Empty => string.Empty,
-        PasswordStrength.TooShort => string.Create(CultureInfo.CurrentCulture, $"Too short: use at least {PasswordStrengthEvaluator.MinimumLength} characters."),
-        PasswordStrength.Weak => "Weak: avoid repeats, sequences and common words. A few unrelated words are safer.",
-        PasswordStrength.Fair => "Fair.",
-        _ => "Strong.",
-    };
-
-    /// <summary>Gets the line under the confirm box: "match", "don't match", or a prompt to type it again; empty while there is nothing to say.</summary>
-    public string PasswordMatchText => ConfirmPassword.Length > 0
-        ? (PasswordsMatch ? "Passwords match." : "Passwords don't match yet.")
-        : Password.Length >= PasswordStrengthEvaluator.MinimumLength ? "Type the password again to confirm it." : string.Empty;
-
-    /// <summary>Gets a value indicating whether a confirmation was started and differs from the password (the window colours the line red).</summary>
-    public bool IsPasswordMismatch => ConfirmPassword.Length > 0 && !PasswordsMatch;
-
-    /// <summary>Gets how much of the running operation is done, 0–100.</summary>
-    [ObservableProperty]
-    public partial int ProgressPercentage { get; private set; }
-
-    /// <summary>Gets the progress line: percentage, speed and time left (see <see cref="ProgressTextFormatter"/>).</summary>
-    [ObservableProperty]
-    public partial string ProgressText { get; private set; } = string.Empty;
 
     /// <summary>Gets a value indicating whether the inputs (password, file choice) accept changes; they are locked while working.</summary>
     public bool CanEditInputs => !IsBusy && !IsFileDialogOpen;
@@ -215,7 +132,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </remarks>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditInputs))]
-    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFileCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenFilesCommand), nameof(EncryptCommand), nameof(DecryptCommand), nameof(RunPrimaryCommand))]
     public partial bool IsFileDialogOpen { get; private set; }
 
     /// <summary>Gets a value indicating whether the last operation succeeded (the window shows the result panel).</summary>
@@ -223,9 +140,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Gets a value indicating whether the last operation failed (the window colours the message as an error).</summary>
     public bool IsFailed => State == MainViewState.Failed;
-
-    /// <summary>Gets a value indicating whether the progress bar should only animate: busy, but with no percentage (reading a file).</summary>
-    public bool IsProgressIndeterminate => IsBusy && _operationCts is null;
 
     /// <summary>Gets the message that tells the user what happened and what to do next.</summary>
     [ObservableProperty]
@@ -264,33 +178,15 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Shows the details of a file dropped onto the window (the same as choosing it with Browse).</summary>
-    /// <param name="path">The full path of the dropped file; <see langword="null"/> or empty is ignored.</param>
-    /// <returns>A task that completes when the details are shown.</returns>
-    [RelayCommand(CanExecute = nameof(CanBrowse))]
-    private Task OpenFileAsync(string? path)
-    {
-        return string.IsNullOrEmpty(path)
-            ? Task.CompletedTask
-            : RunGuardedAsync(() => LoadFileAsync(path));
-    }
-
     /// <summary>
-    /// Encrypts or decrypts depending on the chosen file: a name ending in <c>.enc</c> is decrypted, anything else is
-    /// encrypted. This is what Enter in the password box does (PROJECT_PLAN §11.2: Enter = primary action).
+    /// Encrypts or decrypts depending on the chosen file: a SecureFile file (recognised by its content, not
+    /// its name) is decrypted, anything else is encrypted. This is what Enter in the password box does (PROJECT_PLAN §11.2: Enter = primary action).
     /// </summary>
     /// <returns>A task that completes when the operation has ended.</returns>
     [RelayCommand(CanExecute = nameof(CanRunPrimary))]
     private Task RunPrimaryAsync()
     {
-        return IsEncryptedFileSelected() ? DecryptAsync() : EncryptAsync();
-    }
-
-    /// <summary>Tells whether the chosen file is a SecureFile-encrypted file (by content), so it is decrypted rather than encrypted.</summary>
-    /// <returns><see langword="true"/> when a file is chosen and it starts with the SecureFile signature.</returns>
-    private bool IsEncryptedFileSelected()
-    {
-        return SelectedFile is { IsEncrypted: true };
+        return IsDecrypting ? DecryptAsync() : EncryptAsync();
     }
 
     /// <summary>Reads a chosen file's details off the UI thread and selects it.</summary>
@@ -306,115 +202,6 @@ public sealed partial class MainViewModel : ObservableObject
         _loadingFileName = null;
         State = MainViewState.FileSelected;
         StatusMessage = GuidanceMessage();
-    }
-
-    /// <summary>
-    /// Tells the user the next step for the chosen file, from what is typed so far: the line under the buttons while
-    /// nothing is running or finished.
-    /// </summary>
-    /// <returns>The sentence to show.</returns>
-    /// <remarks>
-    /// It follows the password and confirmation, so it never says "enter the password" when one is already typed but
-    /// not yet acceptable (too short, not confirmed, not the same).
-    /// </remarks>
-    private string GuidanceMessage()
-    {
-        if (SelectedFile is null)
-        {
-            return NoFileGuidance;
-        }
-
-        if (!SelectedFile.IsEncrypted && HasEncryptedName(SelectedFile))
-        {
-            return "This file ends in .enc but is not a valid SecureFile file: it may be damaged or made by another program. You can still try Decrypt to see what is wrong.";
-        }
-
-        return SelectedFile.IsEncrypted ? DecryptGuidance() : EncryptGuidance();
-    }
-
-    /// <summary>The next step when an encrypted file is chosen.</summary>
-    /// <returns>The sentence to show.</returns>
-    private string DecryptGuidance()
-    {
-        return Password.Length == 0
-            ? "Enter the password that was used to encrypt this file."
-            : "Ready. Choose Decrypt file.";
-    }
-
-    /// <summary>The next step when a normal file is chosen: a password, its length, its confirmation, then go.</summary>
-    /// <returns>The sentence to show.</returns>
-    private string EncryptGuidance()
-    {
-        if (Password.Length == 0)
-        {
-            return string.Create(CultureInfo.CurrentCulture, $"Enter a password of at least {PasswordStrengthEvaluator.MinimumLength} characters.");
-        }
-
-        if (Password.Length < PasswordStrengthEvaluator.MinimumLength)
-        {
-            return string.Create(CultureInfo.CurrentCulture, $"The password is too short: use at least {PasswordStrengthEvaluator.MinimumLength} characters.");
-        }
-
-        if (ConfirmPassword.Length == 0)
-        {
-            return "Type the password again to confirm it.";
-        }
-
-        return PasswordsMatch ? ReadyToEncryptGuidance() : "The two passwords are not the same yet.";
-    }
-
-    /// <summary>The "go" line, which admits a weak password instead of a plain "Ready".</summary>
-    /// <returns>The sentence to show.</returns>
-    /// <remarks>
-    /// A weak password is allowed on purpose (only the minimum length is a rule; the meter is advice), but a red warning
-    /// next to a plain "Ready" looked contradictory. The line now says both: it is weak, and encrypting is still possible.
-    /// </remarks>
-    private string ReadyToEncryptGuidance()
-    {
-        return Strength == PasswordStrength.Weak
-            ? "The password is weak. You can still choose Encrypt file, but a few unrelated words would be safer."
-            : "Ready. Choose Encrypt file.";
-    }
-
-    /// <summary>Keeps the guidance line in step with the typed password.</summary>
-    /// <param name="value">The new password (unused: the properties are read).</param>
-    partial void OnPasswordChanged(string value)
-    {
-        RefreshGuidance();
-    }
-
-    /// <summary>Keeps the guidance line in step with the typed confirmation.</summary>
-    /// <param name="value">The new confirmation (unused: the properties are read).</param>
-    partial void OnConfirmPasswordChanged(string value)
-    {
-        RefreshGuidance();
-    }
-
-    /// <summary>
-    /// While a file is chosen and nothing is running, rewrites the guidance line; typing also clears an old error, which
-    /// the user is now fixing.
-    /// </summary>
-    /// <remarks>
-    /// Not while working, and not after a success (the result stays until a new file is chosen, and the program clears
-    /// the passwords itself then).
-    /// </remarks>
-    private void RefreshGuidance()
-    {
-        if (SelectedFile is null || State is not (MainViewState.FileSelected or MainViewState.Failed))
-        {
-            return;
-        }
-
-        State = MainViewState.FileSelected;
-        StatusMessage = GuidanceMessage();
-    }
-
-    /// <summary>Tells whether the file's name ends in <c>.enc</c>, whatever its content.</summary>
-    /// <param name="file">The chosen file.</param>
-    /// <returns><see langword="true"/> when the name ends in <c>.enc</c>.</returns>
-    private static bool HasEncryptedName(FileDetails file)
-    {
-        return file.Name.EndsWith(EncryptedFileFormat.FileExtension, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Stops the running encryption or decryption; the output file is not created (atomic write, ADR-07).</summary>
@@ -550,16 +337,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </remarks>
     private void ShowCancelled(OperationCanceledException exception)
     {
-        ClearProgress();
-        State = SelectedFile is null ? MainViewState.NoFile : MainViewState.FileSelected;
+        ResetToIdle();
         StatusMessage = ErrorMessageProvider.GetMessage(exception);
-    }
-
-    /// <summary>Forgets the progress of the last operation, so an old percentage or speed is never shown again.</summary>
-    private void ClearProgress()
-    {
-        ProgressPercentage = 0;
-        ProgressText = string.Empty;
     }
 
     /// <summary>Logs a handled exception and shows its plain message.</summary>
@@ -660,8 +439,7 @@ public sealed partial class MainViewModel : ObservableObject
         _operationStart = _timeProvider.GetTimestamp();
         _lastProgressUpdate = TimeSpan.FromMilliseconds(-1) - MinimumProgressInterval; // the first report always shows
         State = MainViewState.Working;
-        ProgressPercentage = 0;
-        ProgressText = string.Empty;
+        ClearProgress();
         StatusMessage = encrypt ? "Encrypting…" : "Decrypting…";
     }
 
@@ -673,90 +451,6 @@ public sealed partial class MainViewModel : ObservableObject
         // Stryker disable once Statement : equivalent; every caller changes State right after, which notifies IsProgressIndeterminate again
         OnPropertyChanged(nameof(IsProgressIndeterminate));
         CancelCommand.NotifyCanExecuteChanged();
-    }
-
-    /// <summary>Shows the percentage, speed and time left; a late report that arrives after the end is ignored.</summary>
-    /// <param name="percentage">How much is done, 0–100.</param>
-    /// <remarks>
-    /// The engine reports every whole percent, which on a fast disk is about 70 per second for a 100 MB file. The screen
-    /// is updated at most once per <see cref="MinimumProgressInterval"/> (10 per second, plan §8.2); 100 % always shows.
-    /// </remarks>
-    internal void OnProgress(int percentage)
-    {
-        if (_operationCts is null)
-        {
-            return;
-        }
-
-        TimeSpan now = _timeProvider.GetElapsedTime(_operationStart);
-        if (percentage < ProgressComplete && now - _lastProgressUpdate < MinimumProgressInterval)
-        {
-            return;
-        }
-
-        _lastProgressUpdate = now;
-        ProgressPercentage = percentage;
-        ProgressText = ProgressTextFormatter.Format(percentage, SelectedFile?.SizeInBytes ?? 0, now, CultureInfo.CurrentCulture);
-    }
-
-    /// <summary>Fails the action with a message when the password cannot be used.</summary>
-    /// <returns><see langword="true"/> when the password was refused and the action must stop.</returns>
-    private bool RejectUnusablePassword()
-    {
-        if (IsPasswordEncodable(Password))
-        {
-            return false;
-        }
-
-        State = MainViewState.Failed;
-        StatusMessage = "The password contains a character that can't be used. Please type it again.";
-        return true;
-    }
-
-    /// <summary>Fails the action when a password chosen for encryption is too short or was not typed the same twice.</summary>
-    /// <returns><see langword="true"/> when the password was refused and the action must stop.</returns>
-    /// <remarks>
-    /// Only for encryption: a file's password may come from elsewhere, so Decrypt accepts any password. A mismatch is
-    /// refused because a typo here would make the file impossible to open, and nobody can reset the password.
-    /// </remarks>
-    private bool RejectUnacceptableNewPassword()
-    {
-        if (Password.Length < PasswordStrengthEvaluator.MinimumLength)
-        {
-            State = MainViewState.Failed;
-            StatusMessage = string.Create(CultureInfo.CurrentCulture, $"The password is too short. Use at least {PasswordStrengthEvaluator.MinimumLength} characters.");
-            return true;
-        }
-
-        if (!string.Equals(Password, ConfirmPassword, StringComparison.Ordinal))
-        {
-            State = MainViewState.Failed;
-            StatusMessage = "The two passwords are not the same. Type the password again in both boxes.";
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>Checks that the password can be turned into UTF-8 (a lone surrogate, for example from a bad paste, cannot).</summary>
-    /// <param name="password">The typed password.</param>
-    /// <returns><see langword="true"/> when Core will accept the password.</returns>
-    /// <remarks>
-    /// Core refuses such a password with an <see cref="ArgumentException"/> (a programming error). A user can reach it
-    /// by pasting, so the ViewModel checks first and shows a message instead of the unexpected-error dialog.
-    /// </remarks>
-    private static bool IsPasswordEncodable(string password)
-    {
-        try
-        {
-            // Stryker disable once Boolean : the BOM flag only affects GetPreamble, never GetByteCount; equivalent mutant
-            _ = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetByteCount(password);
-            return true;
-        }
-        catch (EncoderFallbackException)
-        {
-            return false;
-        }
     }
 
     /// <summary>Starts encryption or decryption with progress reported to <see cref="ProgressPercentage"/>.</summary>
@@ -780,8 +474,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns>The output path, or <see langword="null"/> when the user cancelled or chose the input.</returns>
     private async Task<string?> AskForOutputPathAsync(bool encrypt, string inputPath)
     {
-        string? outputPath = await ShowSaveDialogLockedAsync(encrypt ? SuggestEncryptedPath(inputPath) : SuggestDecryptedPath(inputPath)).ConfigureAwait(true);
-        if (outputPath is not null && IsSameFile(inputPath, outputPath))
+        string? outputPath = await ShowSaveDialogLockedAsync(encrypt ? OutputPaths.SuggestEncrypted(inputPath) : OutputPaths.SuggestDecrypted(inputPath)).ConfigureAwait(true);
+        if (outputPath is not null && OutputPaths.IsSameFile(inputPath, outputPath))
         {
             State = MainViewState.Failed;
             StatusMessage = "Choose a different name: the result can't replace the file you selected.";
@@ -825,57 +519,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Tells whether writing <paramref name="output"/> would replace <paramref name="input"/>.</summary>
-    /// <param name="input">The chosen file.</param>
-    /// <param name="output">The path from the Save dialog.</param>
-    /// <returns><see langword="true"/> when both name the same file.</returns>
-    /// <remarks>
-    /// Uses Core's own check (links, case and Unicode aliases): a plain text comparison let a folder link through, and
-    /// Core's <see cref="ArgumentException"/> then reached the safety net as an "unexpected" error (review VM-2). A link
-    /// loop throws <see cref="IOException"/>, which the guarded command turns into a plain message.
-    /// </remarks>
-    private static bool IsSameFile(string input, string output)
-    {
-        return FileIdentity.AreSameFile(Path.GetFullPath(input), Path.GetFullPath(output));
-    }
-
-    /// <summary>
-    /// The success message: the result's name and folder, and after encryption a reminder that the unencrypted original
-    /// is still on the disk (review item 25).
-    /// </summary>
-    /// <param name="encrypt">Whether the operation was encryption.</param>
-    /// <param name="inputName">The original file's name.</param>
-    /// <param name="outputPath">The file that was written.</param>
-    /// <returns>The message to show.</returns>
-    /// <remarks>
-    /// "Your original file was not changed" was true but read by some as "it is safe now"; the new text says plainly
-    /// that the readable original is still there. Only the folder's name is shown, not its full path, so the banner
-    /// stays short; Open folder shows the rest.
-    /// </remarks>
-    internal static string SuccessMessage(bool encrypt, string inputName, string outputPath)
-    {
-        string outputName = Path.GetFileName(outputPath);
-        string folder = FolderName(outputPath);
-        return encrypt
-            ? $"Encrypted copy saved as \"{outputName}\" in the folder \"{folder}\". The unencrypted original \"{inputName}\" is still there: delete it yourself if only the encrypted copy should remain."
-            : $"Decrypted file saved as \"{outputName}\" in the folder \"{folder}\".";
-    }
-
-    /// <summary>The name of the folder that holds <paramref name="filePath"/>, or the drive (such as <c>C:\</c>) at the top.</summary>
-    /// <param name="filePath">A full file path.</param>
-    /// <returns>The folder's own name.</returns>
-    private static string FolderName(string filePath)
-    {
-        string folder = Path.GetDirectoryName(filePath) ?? filePath;
-        string name = Path.GetFileName(folder);
-        return name.Length > 0 ? name : folder;
-    }
-
     /// <summary>Browse is available whenever no operation is running.</summary>
     /// <returns><see langword="true"/> when the user may choose a file.</returns>
     private bool CanBrowse()
     {
-        return !IsBusy && !IsFileDialogOpen;
+        return CanEditInputs;
     }
 
     /// <summary>Encrypt also needs a password of at least the minimum length that was typed the same twice.</summary>
@@ -893,7 +541,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <returns><see langword="true"/> when Enter may start Encrypt or Decrypt.</returns>
     private bool CanRunPrimary()
     {
-        return IsEncryptedFileSelected() ? CanRunFileOperation() : CanEncrypt();
+        return IsDecrypting ? CanRunFileOperation() : CanEncrypt();
     }
 
     /// <summary>Encrypt and Decrypt need a chosen file and a password, and no operation may be running.</summary>
@@ -901,38 +549,5 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanRunFileOperation()
     {
         return SelectedFile is not null && Password.Length > 0 && !IsBusy && !IsFileDialogOpen;
-    }
-
-    /// <summary>Suggests <c>report.pdf.enc</c> next to <c>report.pdf</c>.</summary>
-    /// <param name="inputPath">The file to encrypt.</param>
-    /// <returns>The suggested output path.</returns>
-    private static string SuggestEncryptedPath(string inputPath)
-    {
-        return inputPath + EncryptedFileFormat.FileExtension;
-    }
-
-    /// <summary>
-    /// Suggests <c>report.pdf</c> next to <c>report.pdf.enc</c>; a file without the <c>.enc</c> ending gets
-    /// <c>.decrypted</c> added, so the suggestion never names the input itself.
-    /// </summary>
-    /// <param name="inputPath">The file to decrypt.</param>
-    /// <returns>The suggested output path.</returns>
-    private static string SuggestDecryptedPath(string inputPath)
-    {
-        string fileName = Path.GetFileName(inputPath);
-        bool hasEncryptedEnding = fileName.Length > EncryptedFileFormat.FileExtension.Length
-            && fileName.EndsWith(EncryptedFileFormat.FileExtension, StringComparison.OrdinalIgnoreCase);
-
-        return hasEncryptedEnding
-            ? inputPath[..^EncryptedFileFormat.FileExtension.Length]
-            : inputPath + DecryptedFileExtension;
-    }
-
-    /// <summary>Shows an extension for people: <c>.pdf</c>, or "no extension".</summary>
-    /// <param name="extension">The extension including the dot, or an empty string.</param>
-    /// <returns>The text to show.</returns>
-    private static string ExtensionText(string extension)
-    {
-        return extension.Length == 0 ? "no extension" : extension;
     }
 }

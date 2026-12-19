@@ -10,7 +10,7 @@ namespace SecureFile.Core.Cryptography;
 /// 10 GB file — about 1,000 per second on a fast disk, each one a message to the UI thread. A progress bar cannot show
 /// more than whole percents anyway, and §8.2 asks for at most about 10 UI updates per second.
 /// </para>
-/// <para>Used by encryption now and by decryption in Step 1.6.</para>
+/// <para>Used by encryption and decryption.</para>
 /// <para>Complexity: O(1) time and space per call.</para>
 /// </remarks>
 /// <param name="progress">The receiver, or <see langword="null"/> when nobody listens.</param>

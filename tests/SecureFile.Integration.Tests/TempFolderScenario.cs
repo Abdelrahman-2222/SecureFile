@@ -4,6 +4,7 @@ using SecureFile.Core.Files;
 using SecureFile.Presentation.Dialogs;
 using SecureFile.Presentation.Errors;
 using SecureFile.Presentation.Main;
+using SecureFile.TestSupport;
 
 namespace SecureFile.Integration.Tests;
 
@@ -36,7 +37,7 @@ internal sealed class TempFolderScenario : IDisposable
     /// <returns>The file names.</returns>
     public string[] FileNames()
     {
-        return [.. Directory.GetFiles(_folder).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+        return [.. AntivirusBackupCopies.FilesIn(new DirectoryInfo(_folder)).Select(file => file.Name).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>Creates the ViewModel with the real Core services.</summary>

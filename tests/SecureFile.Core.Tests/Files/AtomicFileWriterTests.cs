@@ -1,4 +1,5 @@
 using SecureFile.Core.Files;
+using SecureFile.TestSupport;
 
 namespace SecureFile.Core.Tests.Files;
 
@@ -12,12 +13,12 @@ public sealed class AtomicFileWriterTests : IDisposable
 
     public void Dispose()
     {
-        foreach (FileInfo file in _folder.GetFiles())
+        foreach (FileInfo file in AntivirusBackupCopies.FilesIn(_folder))
         {
             file.Attributes = FileAttributes.Normal; // a read-only test file would block the folder delete
         }
 
-        _folder.Delete(recursive: true);
+        AntivirusBackupCopies.DeleteFolder(_folder);
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public sealed class AtomicFileWriterTests : IDisposable
 
         await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive, _ =>
         {
-            tempWasHidden = _folder.GetFiles().Single().Attributes.HasFlag(FileAttributes.Hidden);
+            tempWasHidden = AntivirusBackupCopies.FilesIn(_folder).Single().Attributes.HasFlag(FileAttributes.Hidden);
             return Task.CompletedTask;
         });
 
@@ -120,7 +121,7 @@ public sealed class AtomicFileWriterTests : IDisposable
 
         await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive: true, _ =>
         {
-            tempMode = File.GetUnixFileMode(_folder.GetFiles().Single().FullName);
+            tempMode = File.GetUnixFileMode(AntivirusBackupCopies.FilesIn(_folder).Single().FullName);
             return Task.CompletedTask;
         });
 
@@ -141,7 +142,7 @@ public sealed class AtomicFileWriterTests : IDisposable
 
         await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive, _ =>
         {
-            tempWasOwnerOnly = IsOwnerOnly(_folder.GetFiles().Single());
+            tempWasOwnerOnly = IsOwnerOnly(AntivirusBackupCopies.FilesIn(_folder).Single());
             return Task.CompletedTask;
         });
 
@@ -161,12 +162,22 @@ public sealed class AtomicFileWriterTests : IDisposable
             () => AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive: true, async stream =>
             {
                 await stream.WriteAsync(new byte[] { 1, 2, 3 }, Ct);
-                File.SetAttributes(_folder.GetFiles().Single().FullName, FileAttributes.ReadOnly | FileAttributes.Hidden);
+                File.SetAttributes(AntivirusBackupCopies.FilesIn(_folder).Single().FullName, FileAttributes.ReadOnly | FileAttributes.Hidden);
                 throw new InvalidOperationException("writer failed");
             }));
 
-        FileInfo leftover = Assert.Single(_folder.GetFiles());
+        FileInfo leftover = Assert.Single(AntivirusBackupCopies.FilesIn(_folder));
         Assert.Equal(0, leftover.Length);
+    }
+
+    [Fact]
+    public void AntivirusBackupCopies_OurOwnTempName_IsNeverLeftOut()
+    {
+        // The "nothing left behind" checks skip the antivirus copy; they must never skip a temp file the app left.
+        string ownTempName = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder("output.bin")));
+
+        Assert.False(AntivirusBackupCopies.IsBackupCopy(ownTempName));
+        Assert.True(AntivirusBackupCopies.IsBackupCopy(ownTempName.ToUpperInvariant() + ".tmp"));
     }
 
     [Fact]
@@ -231,6 +242,41 @@ public sealed class AtomicFileWriterTests : IDisposable
         string tempName = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder(name)));
 
         Assert.StartsWith(".~" + kept + ".", tempName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CreateTempFilePath_LongChineseName_StaysWithin255Utf8Bytes()
+    {
+        string name = new string('文', 80) + ".pdf.enc"; // 248 UTF-8 bytes: a valid name on ext4 and APFS
+
+        string tempName = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder(name)));
+
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(tempName) <= 255, $"{System.Text.Encoding.UTF8.GetByteCount(tempName)} bytes");
+        Assert.StartsWith(".~" + new string('文', 76) + ".", tempName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CreateTempFilePath_ByteCutWouldSplitAnEmoji_CutsBeforeIt()
+    {
+        // 74 Chinese characters (222 bytes) and one emoji (4 bytes) fit in 229 bytes; half of the next emoji would too
+        // (a lone half counts 3 bytes), so the byte cut lands inside it unless it backs off.
+        string kept = new string('文', 74) + "\U0001F600";
+        string name = kept + "\U0001F600\U0001F600";
+
+        string namePart = Path.GetFileName(AtomicFileWriter.CreateTempFilePath(PathInFolder(name)))[2..];
+        namePart = namePart[..namePart.IndexOf('.', StringComparison.Ordinal)];
+
+        Assert.Equal(kept, namePart);
+    }
+
+    [Fact]
+    public async Task WriteAsync_LongChineseOutputName_WritesTheFile()
+    {
+        string output = PathInFolder(new string('文', 80) + ".pdf.enc");
+
+        await AtomicFileWriter.WriteAsync(output, overwriteExisting: false, isSensitive: false, stream => stream.WriteAsync(new byte[] { 7 }, Ct).AsTask());
+
+        Assert.Equal([7], await File.ReadAllBytesAsync(output, Ct));
     }
 
     [Fact]
@@ -365,6 +411,6 @@ public sealed class AtomicFileWriterTests : IDisposable
 
     private string[] FileNamesInFolder()
     {
-        return [.. _folder.GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];
+        return [.. AntivirusBackupCopies.FilesIn(_folder).Select(file => file.Name).Order(StringComparer.Ordinal)];
     }
 }

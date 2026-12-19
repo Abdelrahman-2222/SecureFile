@@ -15,7 +15,7 @@ namespace SecureFile.Avalonia;
 /// <remarks>
 /// <para>
 /// The same objects as the WPF app are built here: the same Core services, the same <see cref="MainViewModel"/> and the
-/// same <see cref="FileErrorLog"/>. Only the three UI services differ (Avalonia dialogs and launcher, Step 7.2).
+/// same <see cref="FileErrorLog"/>. Only the two UI services differ (Avalonia dialogs and launcher, Step 7.2).
 /// </para>
 /// <para>
 /// ADR-13 Layer 3 works as in WPF: an unexpected UI-thread error is logged, the user is told in plain words, and the
@@ -24,13 +24,12 @@ namespace SecureFile.Avalonia;
 /// </remarks>
 internal sealed partial class App : Application
 {
-    /// <summary>A second unexpected error within this time means the state is not trustworthy: the app closes.</summary>
-    private static readonly TimeSpan RepeatedErrorWindow = TimeSpan.FromSeconds(5);
-
     private FileErrorLog? _errorLog;
     private MainViewModel? _viewModel;
     private MainWindow? _mainWindow;
-    private DateTime _lastUnexpectedErrorUtc = DateTime.MinValue;
+
+    /// <summary>Decides whether the app keeps running after an unexpected error (shared with the WPF app).</summary>
+    private readonly SafetyNetPolicy _safetyNet = new();
 
     /// <summary>True once the "must close" message is shown, so later errors do not stack more dialogs on top.</summary>
     private bool _closing;
@@ -81,11 +80,7 @@ internal sealed partial class App : Application
             return;
         }
 
-        DateTime now = DateTime.UtcNow;
-        bool mustClose = IsFatal(e.Exception) || now - _lastUnexpectedErrorUtc < RepeatedErrorWindow;
-        _lastUnexpectedErrorUtc = now;
-
-        if (mustClose)
+        if (_safetyNet.MustClose(e.Exception))
         {
             CloseAfterFatalError();
             return;
@@ -123,13 +118,5 @@ internal sealed partial class App : Application
     {
         _errorLog?.Write(e.Exception);
         e.SetObserved();
-    }
-
-    /// <summary>Whether the error signals a broken process, where continuing would not be safe.</summary>
-    /// <param name="exception">The unexpected error.</param>
-    /// <returns><see langword="true"/> for errors such as out of memory or an invalid program.</returns>
-    private static bool IsFatal(Exception exception)
-    {
-        return exception is OutOfMemoryException or InvalidProgramException or AccessViolationException;
     }
 }

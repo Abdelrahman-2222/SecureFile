@@ -1,5 +1,5 @@
-using System.Text;
 using SecureFile.Core.Passwords;
+using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Cli;
 
@@ -118,32 +118,14 @@ internal sealed class PasswordResolver
             return "The password can't be empty.";
         }
 
-        if (!IsEncodable(password))
+        if (!PasswordRules.IsEncodable(password))
         {
-            return "The password contains a character that can't be used. Please type it again.";
+            return PasswordRules.UnusableCharacterMessage;
         }
 
         return isNewPassword && password.Length < PasswordStrengthEvaluator.MinimumLength
-            ? string.Create(System.Globalization.CultureInfo.CurrentCulture, $"The password is too short. Use at least {PasswordStrengthEvaluator.MinimumLength} characters.")
+            ? PasswordRules.TooShortMessage
             : null;
-    }
-
-    /// <summary>Checks that the password can be turned into UTF-8 (a lone surrogate, for example from a bad paste, cannot).</summary>
-    /// <param name="password">The typed password.</param>
-    /// <returns><see langword="true"/> when Core will accept it.</returns>
-    /// <remarks>Core refuses such a password with an <see cref="ArgumentException"/> (a programming error); a user can reach it by pasting, so it is checked first and explained.</remarks>
-    private static bool IsEncodable(string password)
-    {
-        try
-        {
-            // Stryker disable once Boolean : the BOM flag only affects GetPreamble, never GetByteCount; equivalent mutant
-            _ = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetByteCount(password);
-            return true;
-        }
-        catch (EncoderFallbackException)
-        {
-            return false;
-        }
     }
 
     /// <summary>Says so when a new password is only Weak or Fair (advice, never a refusal).</summary>

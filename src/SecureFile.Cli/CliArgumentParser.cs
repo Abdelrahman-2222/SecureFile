@@ -2,7 +2,7 @@ namespace SecureFile.Cli;
 
 /// <summary>Reads the command line into <see cref="CliOptions"/>.</summary>
 /// <remarks>
-/// Written by hand (about forty lines) instead of using a parsing library: the program has two commands and four options,
+/// Written by hand (a short class) instead of using a parsing library: the program has two commands and four options,
 /// and one fewer dependency keeps the trimmed executable small and the review short.
 /// There is deliberately no <c>--password</c> option: a password on the command line ends up in the shell history and in
 /// the list of running programs that other users can read. The password comes from a hidden prompt or from standard input.

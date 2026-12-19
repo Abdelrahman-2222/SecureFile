@@ -13,6 +13,9 @@ createnew big.bin 524288000`). Use the passphrase `Correct-Horse-9!` for the tes
 
 Result column: ✅ pass · ❌ fail (write the bug id) · ➖ not applicable.
 
+**Partial run, 2026-12-19:** Windows 11 Pro (build 22631), Release build of `7e7166f`, real window driven with mouse and
+keyboard by an automated assistant, not by a person. Only the rows with a date were run; the rest are still open.
+
 ## A. Main flow (mouse)
 
 | # | Step | Expected | Result |
@@ -20,24 +23,24 @@ Result column: ✅ pass · ❌ fail (write the bug id) · ➖ not applicable.
 | A1 | Start the app. | One window, no error; focus is on Browse; Encrypt and Decrypt are both disabled; no confirm box, strength bar or password warning yet. | |
 | A2 | Click Browse, pick `small.txt`. | Path shown; the app offers Encrypt (not Decrypt). | |
 | A3 | Type the passphrase, click Encrypt. | Progress shown, success message, `small.txt.enc` (or the app's extension) exists next to the source, source untouched. | |
-| A4 | Click "Open folder". | Explorer opens with the new file selected or visible. | |
+| A4 | Click "Open folder". | Explorer opens with the new file selected or visible. | ✅ 2026-12-19 |
 | A5 | Browse to the `.enc` file. | The app offers Decrypt. | |
 | A6 | Decrypt with the same passphrase to a new name. | Success; restored file equals the original (`fc /b small.txt restored.txt`). | |
 | A7 | Repeat A2–A6 with `photo.jpg`. | Picture opens normally after the round trip. | |
 | A8 | Repeat with `empty.txt`. | Round trip works; restored file is 0 bytes. | |
 | A9 | Repeat with `عربي.txt` and with `with spaces and (brackets).txt`. | Names are shown correctly; round trip works. | |
-| A10 | Decrypt with a wrong passphrase. | Plain message ("wrong password or damaged file"), no output file, no crash, app stays usable. | |
+| A10 | Decrypt with a wrong passphrase. | Plain message ("wrong password or damaged file"), no output file, no crash, app stays usable. | ✅ 2026-12-19 |
 | A11 | Encrypt when the output file already exists. | The app asks before replacing; "No" keeps the old file; "Yes" replaces it. | |
 | A12 | Select an encrypted file, then a normal file, then rename an encrypted file to `x.bak` and select it. | Encrypted (any name): only Decrypt is enabled; normal file: only Encrypt is enabled (tooltips explain). Double encryption is covered by the integration test (T-26). | |
 | A13 | Select a normal file; type a 5-character password in both boxes. | Encrypt stays disabled. Strength bar is red with "Too short: use at least 8 characters." | |
 | A14 | Type a valid password in the first box, then a different one in the second. | Before typing the second: "Type the password again to confirm it." (neutral). While different: "Passwords don't match yet." in red and Encrypt stays disabled; same text: green "Passwords match." and Encrypt becomes enabled. | |
 | A15 | Type `blue river coffee lamp` in both boxes. | Bar green, "Strong.", "Passwords match."; Encrypt works. Then try `Password1234`, `aaaaaaaaaaaaaaaa`, `abcdefghijklmnop`: all must show "Weak" in amber (red means only "Too short", which blocks). A short password for Decrypt of an old file is accepted (no rules, no confirmation box). | |
 | A16 | Turn Caps Lock on and click into any password box; press a key. | "Caps Lock is on." appears while the box has focus and disappears when Caps Lock is off or focus leaves. | |
-| A17 | Tick "Show password". | Both boxes show their text; typing in either still works; unticking hides them again with the text kept. | |
-| A18 | With "Show password" ticked, select the text and press Ctrl+C, Ctrl+X, right-click, and drag it out. | Nothing is copied; no context menu; pasting into the box still works. Also: with Show password ticked, encrypt successfully: both boxes and the password text are empty afterwards (nothing left on screen), and the next file starts clean. | |
-| A19 | Start a large encryption, then close the window (X or Alt+F4). | A question "An operation is still running. Cancel it and close SecureFile? Nothing will be written."; No keeps working; Yes cancels, the window closes, and no partial or temp file is left. | |
+| A17 | Tick "Show password". | Both boxes show their text; typing in either still works; unticking hides them again with the text kept, and typing straight on adds to the end. | ❌ USR-2 on 2026-12-19, fixed the same day; re-tested by the UI test, not by hand |
+| A18 | With "Show password" ticked, select the text and press Ctrl+C, Ctrl+X, right-click, and drag it out. | Nothing is copied; no context menu; pasting into the box still works. Also: with Show password ticked, encrypt successfully: both boxes and the password text are empty afterwards (nothing left on screen), and the next file starts clean. | ✅ 2026-12-19 |
+| A19 | Start a large encryption, then close the window (X or Alt+F4). | A question "An operation is still running. Cancel it and close SecureFile? Nothing will be written."; No keeps working; Yes cancels, the window closes, and no partial or temp file is left. | ✅ 2026-12-19 (2 GB file, X button) |
 | A20 | Start an operation and press Cancel (or Esc). | Neutral message "Cancelled. No file was written." (no red banner), the chosen file is still selected, no stale percentage or speed is shown on the next file. | |
-| A21 | After a failure (for example a wrong password) look at the focus. After a success look at the focus. | Failure: focus is in the password box with its text selected. Success: focus is on Open folder. | |
+| A21 | After a failure (for example a wrong password) look at the focus. After a success look at the focus. | Failure: focus is in the password box with its text selected. Success: focus is on Open folder. | ✅ 2026-12-19 |
 | A22 | With Open folder unavailable (no Explorer, or simulate), click it. | The green success message stays and a note is added that the folder couldn't be opened. | |
 
 ## B. Keyboard only (T-41) — do not touch the mouse

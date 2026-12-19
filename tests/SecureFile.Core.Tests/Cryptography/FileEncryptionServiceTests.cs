@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using SecureFile.Core.Cryptography;
+using SecureFile.TestSupport;
 
 namespace SecureFile.Core.Tests.Cryptography;
 
@@ -27,7 +28,7 @@ public sealed class FileEncryptionServiceTests : IDisposable
 
     public void Dispose()
     {
-        _folder.Delete(recursive: true);
+        AntivirusBackupCopies.DeleteFolder(_folder);
     }
 
     // ---- Correct output ------------------------------------------------------------------------------------------
@@ -339,10 +340,18 @@ public sealed class FileEncryptionServiceTests : IDisposable
         var service = new FileEncryptionService(() => EncryptedFileHeader.CreateNew(1_000_000));
         string input = WriteInput(new byte[100]);
         using var cancellation = new CancellationTokenSource();
-        cancellation.CancelAfter(TimeSpan.FromMilliseconds(50));
+        // A thread of its own, not CancelAfter: CancelAfter's timer runs on the thread pool, which parallel tests can keep
+        // busy until PBKDF2 has finished, so the cancel came too late now and then.
+        var canceller = new Thread(() =>
+        {
+            Thread.Sleep(50);
+            cancellation.Cancel();
+        });
+        canceller.Start();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => service.EncryptAsync(input, OutputPath(), Password, overwriteExisting: false, cancellationToken: cancellation.Token));
+        canceller.Join(); // the cancel has run before the token source is disposed
 
         Assert.Equal(["input.bin"], FileNamesInFolder());
     }
@@ -444,6 +453,6 @@ public sealed class FileEncryptionServiceTests : IDisposable
 
     private string[] FileNamesInFolder()
     {
-        return [.. _folder.GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];
+        return [.. AntivirusBackupCopies.FilesIn(_folder).Select(file => file.Name).Order(StringComparer.Ordinal)];
     }
 }

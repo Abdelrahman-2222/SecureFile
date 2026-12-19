@@ -118,6 +118,30 @@ public sealed class SecureFileAppTests : IDisposable
     }
 
     [Fact]
+    public async Task ShowPassword_TickedUntickedAndTickedAgain_KeepsTheTextTypedWhileHidden()
+    {
+        // Review UI-3: the plain-text box is emptied while hidden, so the text must come back from the ViewModel.
+        Assert.SkipUnless(IsEnabled(), "Set SECUREFILE_UI_TESTS=1 to run the UI tests.");
+        string original = Path.Combine(_folder, "notes.txt");
+        await File.WriteAllTextAsync(original, "notes", TestContext.Current.CancellationToken);
+        Window window = StartApp();
+        ChooseFile(window, original);
+
+        Find(window, "PasswordInput").Click();
+        Keyboard.Type("hel");
+        Find(window, "ShowPasswordCheck").Click();
+        Keyboard.Type("lo"); // typed while shown, so the hidden box is rewritten by code, which puts its caret at the start
+        Find(window, "ShowPasswordCheck").Click(); // unticking puts the focus back in the hidden box
+
+        // No End key here: the caret must already be at the end, or the next character lands in front (2026-12-19).
+        Keyboard.Type("x");
+        Find(window, "ShowPasswordCheck").Click();
+
+        string shown = Retry.WhileNull(() => Find(window, "PasswordVisibleInput").Patterns.Value.Pattern.Value.Value, Timeout).Result ?? string.Empty;
+        Assert.Equal("hellox", shown);
+    }
+
+    [Fact]
     public void AboutDialog_OpensWithF1_ShowsTheVersionAndHasAccessibleControls()
     {
         Assert.SkipUnless(IsEnabled(), "Set SECUREFILE_UI_TESTS=1 to run the UI tests.");

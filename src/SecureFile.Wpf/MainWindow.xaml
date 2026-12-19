@@ -16,7 +16,7 @@
     </Window.InputBindings>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-        <!-- 4/8 px grid; 14 px body text; 40 px high main actions (PROJECT_PLAN §11.2). Colours and the Fluent theme come in 3.3. -->
+        <!-- 4/8 px grid; 14 px body text; 40 px high main actions (PROJECT_PLAN §11.2). Colours come from the Fluent theme set in App.xaml. -->
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinHeight" Value="40" />
             <Setter Property="Padding" Value="16,6" />
@@ -27,8 +27,8 @@
         </Style>
     </Window.Resources>
 
-    <!-- Top to bottom, as in PROJECT_PLAN §11.1. Mode switch, confirm password, output "Change…", MB/s, Cancel and
-         Open folder arrive in Steps 3.4/3.5 together with the ViewModel support they need. -->
+    <!-- Top to bottom, numbered as in PROJECT_PLAN §11.1 (3 and 5 of the plan have no row of their own): drop zone,
+         file card, password with strength and confirmation, actions, progress, status. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24">
 
@@ -226,32 +226,11 @@
                 <Button x:Name="EncryptButton" AutomationProperties.AutomationId="EncryptButton"
                         AutomationProperties.Name="Encrypt file"
                         Content="Encrypt file" Command="{Binding EncryptCommand}" IsEnabled="{Binding IsEncryptOffered}"
-                        ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" MinWidth="140">
-                    <!-- The tooltip exists only while the button is off because the file is already encrypted. -->
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsEncryptOffered}" Value="False">
-                                    <Setter Property="ToolTip" Value="This file is already encrypted. Use Decrypt." />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                        ToolTip="{Binding EncryptButtonToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" MinWidth="140" />
                 <Button x:Name="DecryptButton" AutomationProperties.AutomationId="DecryptButton"
                         AutomationProperties.Name="Decrypt file"
                         Content="Decrypt file" Command="{Binding DecryptCommand}" IsEnabled="{Binding IsDecryptOffered}"
-                        ToolTipService.ShowOnDisabled="True" MinWidth="140">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsDecryptOffered}" Value="False">
-                                    <Setter Property="ToolTip" Value="This file is not encrypted by SecureFile. Use Encrypt." />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                        ToolTip="{Binding DecryptButtonToolTip}" ToolTipService.ShowOnDisabled="True" MinWidth="140" />
             </StackPanel>
 
             <!-- 7. Progress: shown only while an operation or a file read is running -->

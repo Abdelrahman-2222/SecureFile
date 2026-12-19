@@ -30,6 +30,7 @@ public sealed class CliApplicationTests : IDisposable
         Assert.Equal(ExitCodes.Success, encrypt.Code);
         Assert.Equal(ExitCodes.Success, decrypt.Code);
         Assert.Contains("Encrypted copy saved as", encrypt.Out, StringComparison.Ordinal);
+        Assert.Contains("The unencrypted original is still there", encrypt.Out, StringComparison.Ordinal); // review item 25, as in the windows
         Assert.Equal("the secret text", await File.ReadAllTextAsync(restored, TestContext.Current.CancellationToken));
         Assert.Equal("the secret text", await File.ReadAllTextAsync(original, TestContext.Current.CancellationToken)); // original untouched
         Assert.DoesNotContain(Phrase, encrypt.Out + encrypt.Err + decrypt.Out + decrypt.Err, StringComparison.Ordinal);

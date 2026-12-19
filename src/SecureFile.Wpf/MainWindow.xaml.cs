@@ -9,10 +9,11 @@ namespace SecureFile.Wpf;
 /// The application's main window. Its layout is defined in MainWindow.xaml.
 /// </summary>
 /// <remarks>
-/// This file stays small on purpose: with MVVM, the window's logic lives in the ViewModel
-/// (SecureFile.Presentation), where it can be unit-tested without opening a window. The only code here is what
-/// binding cannot do: <c>PasswordBox.Password</c> is not a dependency property (on purpose, so the password is not
-/// kept in a bindable property), so the window copies it to the ViewModel when it changes.
+/// With MVVM, the window's decisions live in the ViewModel (SecureFile.Presentation), where they are unit-tested
+/// without opening a window. The code here is only what binding cannot do: copying the passwords
+/// (<c>PasswordBox.Password</c> is not a dependency property, on purpose, so the password is not kept in a bindable
+/// property), "Show password", drag and drop, the Caps Lock warning and screen-reader announcements. Focus and closing
+/// are in MainWindow.Behavior.cs.
 /// </remarks>
 internal sealed partial class MainWindow : Window
 {
@@ -174,9 +175,10 @@ internal sealed partial class MainWindow : Window
     /// <summary>Swaps the hidden and the visible boxes (password and confirmation) when "Show password" changes, keeping the text.</summary>
     /// <param name="sender">The check box.</param>
     /// <param name="e">Unused.</param>
+    /// <remarks>The text moves with the swap: the box that is hidden is emptied (see <see cref="SetBoxes"/>).</remarks>
     private void OnShowPasswordChanged(object sender, RoutedEventArgs e)
     {
-        bool show = ShowPasswordCheck.IsChecked == true;
+        bool show = IsShowingPassword;
         SetBoxes(_viewModel.Password, _viewModel.ConfirmPassword);
         SwapVisibility(PasswordInput, PasswordVisibleInput, show);
         SwapVisibility(ConfirmInput, ConfirmVisibleInput, show);
@@ -236,37 +238,50 @@ internal sealed partial class MainWindow : Window
         UIElementAutomationPeer.CreatePeerForElement(StatusText).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
-    /// <summary>Tells whether any of the four boxes shows something other than the ViewModel's password or confirmation.</summary>
+    /// <summary>Gets a value indicating whether "Show password" is ticked, so the plain-text boxes are the ones in use.</summary>
+    private bool IsShowingPassword => ShowPasswordCheck.IsChecked == true;
+
+    /// <summary>Tells whether any of the four boxes holds something other than what it should.</summary>
     /// <returns><see langword="true"/> when the boxes must be rewritten.</returns>
     /// <remarks>
     /// All four are compared, hidden and visible: typing in the visible box changes only that one, so comparing just
-    /// the hidden boxes missed the clearing after a success and left the typed password on screen.
+    /// the hidden boxes missed the clearing after a success and left the typed password on screen. A visible box should
+    /// hold the password only while "Show password" is ticked, and be empty otherwise.
     /// </remarks>
     private bool BoxesDifferFromViewModel()
     {
+        string shownPassword = IsShowingPassword ? _viewModel.Password : string.Empty;
+        string shownConfirmation = IsShowingPassword ? _viewModel.ConfirmPassword : string.Empty;
         return PasswordInput.Password != _viewModel.Password
-            || PasswordVisibleInput.Text != _viewModel.Password
+            || PasswordVisibleInput.Text != shownPassword
             || ConfirmInput.Password != _viewModel.ConfirmPassword
-            || ConfirmVisibleInput.Text != _viewModel.ConfirmPassword;
+            || ConfirmVisibleInput.Text != shownConfirmation;
     }
 
-    /// <summary>Writes the texts into the hidden and visible boxes of both fields without sending them back to the ViewModel.</summary>
+    /// <summary>Writes the texts into the hidden boxes, and into the visible boxes only while shown, without sending them back to the ViewModel.</summary>
     /// <param name="password">The password to show (empty clears both of its boxes).</param>
     /// <param name="confirmation">The confirmation to show (empty clears both of its boxes).</param>
     /// <remarks>
+    /// <para>
+    /// While "Show password" is off the plain-text boxes are emptied: a collapsed <c>TextBox</c> still keeps its text in
+    /// memory as a plain string for as long as the window lives (review UI-3).
+    /// </para>
+    /// <para>
     /// Only a box whose text differs is written. Writing <c>PasswordBox.Password</c> moves its caret to the start, and
     /// this runs on every keystroke (the other box of the pair is behind), so rewriting the box being typed in put each
     /// new character first: "hello" was stored as "olleh" behind the dots (user report, 2026-11-25).
+    /// </para>
     /// </remarks>
     private void SetBoxes(string password, string confirmation)
     {
+        bool show = IsShowingPassword;
         _syncingPassword = true;
         try
         {
             SetHiddenBox(PasswordInput, password);
-            SetVisibleBox(PasswordVisibleInput, password);
+            SetVisibleBox(PasswordVisibleInput, show ? password : string.Empty);
             SetHiddenBox(ConfirmInput, confirmation);
-            SetVisibleBox(ConfirmVisibleInput, confirmation);
+            SetVisibleBox(ConfirmVisibleInput, show ? confirmation : string.Empty);
         }
         finally
         {
@@ -274,14 +289,20 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Writes a password box only when its text differs, so the box being typed in keeps its caret.</summary>
+    /// <summary>Writes a password box only when its text differs, and then leaves the caret at the end.</summary>
     /// <param name="box">The hidden password box.</param>
     /// <param name="text">The text it must hold.</param>
+    /// <remarks>
+    /// Setting <c>Password</c> puts the caret at the start, so after unticking "Show password" the next character landed
+    /// in front, unseen behind the dots (found 2026-12-19). <c>PasswordBox</c> has no <c>CaretIndex</c>, unlike
+    /// <c>TextBox</c>; the editing command behind Ctrl+End is the public way to move its caret.
+    /// </remarks>
     private static void SetHiddenBox(System.Windows.Controls.PasswordBox box, string text)
     {
         if (box.Password != text)
         {
             box.Password = text;
+            System.Windows.Documents.EditingCommands.MoveToDocumentEnd.Execute(null, box);
         }
     }
 

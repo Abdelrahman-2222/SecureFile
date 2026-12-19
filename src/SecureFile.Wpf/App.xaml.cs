@@ -23,12 +23,17 @@ namespace SecureFile.Wpf;
 /// </remarks>
 internal sealed partial class App : Application
 {
-    /// <summary>A second unexpected error within this time means the state is not trustworthy: the app closes.</summary>
-    private static readonly TimeSpan RepeatedErrorWindow = TimeSpan.FromSeconds(5);
-
     private FileErrorLog? _errorLog;
     private MainViewModel? _viewModel;
-    private DateTime _lastUnexpectedErrorUtc = DateTime.MinValue;
+
+    /// <summary>Decides whether the app keeps running after an unexpected error (shared with the Avalonia app).</summary>
+    private readonly SafetyNetPolicy _safetyNet = new();
+
+    /// <summary>
+    /// True once the "must close" message is shown. The message box runs its own message loop, so another error can
+    /// arrive while it is open; it is only logged, instead of stacking a second message and a second shutdown.
+    /// </summary>
+    private bool _closing;
 
     /// <summary>
     /// Runs once when the application starts: registers the safety nets, builds the objects and shows the window.
@@ -59,10 +64,15 @@ internal sealed partial class App : Application
     {
         _errorLog?.Write(e.Exception);
         e.Handled = true;
+        if (_closing)
+        {
+            return;
+        }
 
         string logFilePath = _errorLog?.LogFilePath ?? string.Empty;
-        if (MustClose(e.Exception))
+        if (_safetyNet.MustClose(e.Exception))
         {
+            _closing = true;
             ShowSafetyNetMessage(SafetyNetMessages.MustClose(logFilePath), MessageBoxImage.Error);
             Shutdown(1);
             return;
@@ -70,17 +80,6 @@ internal sealed partial class App : Application
 
         _viewModel?.ResetAfterUnexpectedError();
         ShowSafetyNetMessage(SafetyNetMessages.Recovered(logFilePath), MessageBoxImage.Warning);
-    }
-
-    /// <summary>Decides whether the app must close: a fatal error, or a second one within <see cref="RepeatedErrorWindow"/>.</summary>
-    /// <param name="exception">The unexpected error.</param>
-    /// <returns><see langword="true"/> when continuing would not be safe.</returns>
-    private bool MustClose(Exception exception)
-    {
-        DateTime now = DateTime.UtcNow;
-        bool mustClose = IsFatal(exception) || now - _lastUnexpectedErrorUtc < RepeatedErrorWindow;
-        _lastUnexpectedErrorUtc = now;
-        return mustClose;
     }
 
     /// <summary>Shows a safety-net message, owned by the main window while it is open (review item 15).</summary>
@@ -120,13 +119,5 @@ internal sealed partial class App : Application
     {
         _errorLog?.Write(e.Exception);
         e.SetObserved();
-    }
-
-    /// <summary>Whether the error signals a broken process, where continuing would not be safe.</summary>
-    /// <param name="exception">The unexpected error.</param>
-    /// <returns><see langword="true"/> for errors such as out of memory or an invalid program.</returns>
-    private static bool IsFatal(Exception exception)
-    {
-        return exception is OutOfMemoryException or InvalidProgramException or AccessViolationException;
     }
 }

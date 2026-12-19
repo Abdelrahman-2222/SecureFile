@@ -61,7 +61,7 @@ $ ./securefile encrypt holiday.jpg
 New password:
 Type it again to confirm:
 Encrypting… 100 %
-Encrypted copy saved as "holiday.jpg.enc". Your original file was not changed.
+Encrypted copy saved as "holiday.jpg.enc". The unencrypted original is still there: delete it yourself if only the encrypted copy should remain.
 ```
 
 **Unlock it.** You are asked for the password once:
