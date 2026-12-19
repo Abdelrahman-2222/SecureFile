@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies: Avalonia 12.2.1 (all five packages together; Dependabot now groups them), xunit.v3 4.0.4, CsCheck 5.0.2
+  and gitleaks-action 3 (Node 24) in CI.
+
 ## [0.1.0-beta4] - 2026-12-19
 
 A quality release: bug fixes and an internal clean-up, no new features in the apps. Tag `v0.1.0-beta4`, branch

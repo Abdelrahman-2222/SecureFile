@@ -12,6 +12,9 @@ updates:
     groups:
       test-packages:
         patterns: ["xunit*", "Microsoft.Testing.*", "NetArchTest*", "CsCheck"]
+      # Avalonia's packages must share one version, so they come in one pull request.
+      avalonia:
+        patterns: ["Avalonia*"]
 
   - package-ecosystem: github-actions
     directory: /
