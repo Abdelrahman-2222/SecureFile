@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SecureFile.Core.Passwords;
 using SecureFile.Presentation.Main;
+using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Avalonia;
 
@@ -35,6 +36,7 @@ internal sealed partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.PasswordEntry.PropertyChanged += OnPasswordEntryPropertyChanged;
         WireEvents();
         ApplyStrengthColour();
     }
@@ -131,16 +133,24 @@ internal sealed partial class MainWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>Keeps the colour of the strength bar, the Show password box and the focus in step with the ViewModel.</summary>
+    /// <summary>Keeps the colour of the strength bar in step with the typed password.</summary>
+    /// <param name="sender">The ViewModel of the password boxes.</param>
+    /// <param name="e">The name of the changed property.</param>
+    private void OnPasswordEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PasswordEntryViewModel.Strength))
+        {
+            ApplyStrengthColour();
+        }
+    }
+
+    /// <summary>Keeps the Show password box and the focus in step with the ViewModel.</summary>
     /// <param name="sender">The ViewModel.</param>
     /// <param name="e">The name of the changed property.</param>
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
-            case nameof(MainViewModel.Password):
-                ApplyStrengthColour();
-                break;
             case nameof(MainViewModel.SelectedFile):
                 ShowPasswordCheck.IsChecked = false; // a new file starts hidden again (review item 24)
                 break;
@@ -156,7 +166,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>Red for too short (blocks), amber for weak and fair (advice), green for strong (the WPF window's DataTriggers).</summary>
     private void ApplyStrengthColour()
     {
-        PasswordStrength strength = _viewModel.Strength;
+        PasswordStrength strength = _viewModel.PasswordEntry.Strength;
         // Red only for what blocks (too short); a weak password is allowed, so it is a caution like Fair.
         bool critical = strength == PasswordStrength.TooShort;
         bool caution = strength is PasswordStrength.Weak or PasswordStrength.Fair;

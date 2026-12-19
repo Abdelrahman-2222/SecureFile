@@ -1,15 +1,24 @@
-using System.Globalization;
 using SecureFile.Core.Cryptography;
 using SecureFile.Core.Files;
-using SecureFile.Core.Passwords;
-using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Presentation.Main;
 
-/// <summary>The texts of the status line: guidance for the chosen file and the success message.</summary>
+/// <summary>The texts that depend on the chosen file: the password note, the guidance line and the success message.</summary>
 /// <remarks>A part of <see cref="MainViewModel"/> in its own file, only to keep each file small.</remarks>
 public sealed partial class MainViewModel
 {
+    /// <summary>The prompt for the password of a file that is already encrypted (the hint and the guidance line).</summary>
+    private const string EnterExistingPasswordText = "Enter the password that was used to encrypt this file.";
+
+    /// <summary>Gets the note under the password box: a warning when a password is being chosen, a reminder when decrypting.</summary>
+    /// <remarks>
+    /// "If you forget this password…" matters when the user creates a password (encrypting). For a file that is already
+    /// encrypted the user is entering an old password, so the note says which one instead.
+    /// </remarks>
+    public string PasswordHint => IsDecrypting
+        ? EnterExistingPasswordText
+        : "If you forget this password, the file cannot be recovered. Nobody can reset it.";
+
     /// <summary>
     /// Tells the user the next step for the chosen file, from what is typed so far: the line under the buttons while
     /// nothing is running or finished.
@@ -31,51 +40,16 @@ public sealed partial class MainViewModel
             return "This file ends in .enc but is not a valid SecureFile file: it may be damaged or made by another program. You can still try Decrypt to see what is wrong.";
         }
 
-        return SelectedFile.IsEncrypted ? DecryptGuidance() : EncryptGuidance();
+        return SelectedFile.IsEncrypted ? DecryptGuidance() : PasswordEntry.NewPasswordGuidance();
     }
 
     /// <summary>The next step when an encrypted file is chosen.</summary>
     /// <returns>The sentence to show.</returns>
     private string DecryptGuidance()
     {
-        return Password.Length == 0
+        return PasswordEntry.Password.Length == 0
             ? EnterExistingPasswordText
             : "Ready. Choose Decrypt file.";
-    }
-
-    /// <summary>The next step when a normal file is chosen: a password, its length, its confirmation, then go.</summary>
-    /// <returns>The sentence to show.</returns>
-    private string EncryptGuidance()
-    {
-        if (Password.Length == 0)
-        {
-            return string.Create(CultureInfo.CurrentCulture, $"Enter a password of at least {PasswordStrengthEvaluator.MinimumLength} characters.");
-        }
-
-        if (Password.Length < PasswordStrengthEvaluator.MinimumLength)
-        {
-            return PasswordRules.TooShortMessage;
-        }
-
-        if (ConfirmPassword.Length == 0)
-        {
-            return ConfirmAgainText;
-        }
-
-        return PasswordsMatch ? ReadyToEncryptGuidance() : "The two passwords are not the same yet.";
-    }
-
-    /// <summary>The "go" line, which admits a weak password instead of a plain "Ready".</summary>
-    /// <returns>The sentence to show.</returns>
-    /// <remarks>
-    /// A weak password is allowed on purpose (only the minimum length is a rule; the meter is advice), but a red warning
-    /// next to a plain "Ready" looked contradictory. The line now says both: it is weak, and encrypting is still possible.
-    /// </remarks>
-    private string ReadyToEncryptGuidance()
-    {
-        return Strength == PasswordStrength.Weak
-            ? "The password is weak. You can still choose Encrypt file, but a few unrelated words would be safer."
-            : "Ready. Choose Encrypt file.";
     }
 
     /// <summary>

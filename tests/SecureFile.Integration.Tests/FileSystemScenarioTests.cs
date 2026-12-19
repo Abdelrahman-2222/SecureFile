@@ -73,7 +73,7 @@ public sealed class FileSystemScenarioTests : IDisposable
         MainViewModel viewModel = await SelectAsync(input);
         await _scenario.RunAsync(viewModel.EncryptCommand, encrypted);
         await _scenario.BrowseAsync(viewModel, encrypted);
-        viewModel.Password = "a different passphrase";
+        viewModel.PasswordEntry.Password = "a different passphrase";
 
         await _scenario.RunAsync(viewModel.DecryptCommand, _scenario.PathOf("secret.out.txt"));
 
@@ -107,16 +107,16 @@ public sealed class FileSystemScenarioTests : IDisposable
 
         await _scenario.RunAsync(viewModel.EncryptCommand, once);
         await _scenario.BrowseAsync(viewModel, once);
-        viewModel.Password = Password; // cleared after each success, as the app does
-        viewModel.ConfirmPassword = Password;
+        viewModel.PasswordEntry.Password = Password; // cleared after each success, as the app does
+        viewModel.PasswordEntry.ConfirmPassword = Password;
         await _scenario.RunAsync(viewModel.EncryptCommand, twice);
         await _scenario.BrowseAsync(viewModel, twice);
-        viewModel.Password = Password; // cleared after each success, as the app does
-        viewModel.ConfirmPassword = Password;
+        viewModel.PasswordEntry.Password = Password; // cleared after each success, as the app does
+        viewModel.PasswordEntry.ConfirmPassword = Password;
         await _scenario.RunAsync(viewModel.DecryptCommand, backOnce);
         await _scenario.BrowseAsync(viewModel, backOnce);
-        viewModel.Password = Password; // cleared after each success, as the app does
-        viewModel.ConfirmPassword = Password;
+        viewModel.PasswordEntry.Password = Password; // cleared after each success, as the app does
+        viewModel.PasswordEntry.ConfirmPassword = Password;
         await _scenario.RunAsync(viewModel.DecryptCommand, backTwice);
 
         Assert.Equal(MainViewState.Succeeded, viewModel.State);
@@ -156,8 +156,8 @@ public sealed class FileSystemScenarioTests : IDisposable
     {
         MainViewModel viewModel = _scenario.CreateViewModel();
         await _scenario.BrowseAsync(viewModel, path);
-        viewModel.Password = Password;
-        viewModel.ConfirmPassword = Password;
+        viewModel.PasswordEntry.Password = Password;
+        viewModel.PasswordEntry.ConfirmPassword = Password;
         return viewModel;
     }
 }

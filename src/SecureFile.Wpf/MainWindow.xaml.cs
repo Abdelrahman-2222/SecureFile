@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Threading;
 using SecureFile.Presentation.Main;
+using SecureFile.Presentation.Passwords;
 
 namespace SecureFile.Wpf;
 
@@ -32,6 +33,7 @@ internal sealed partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.PasswordEntry.PropertyChanged += OnPasswordEntryPropertyChanged;
         WirePasswordBoxes();
         Loaded += (_, _) => BrowseButton.Focus(); // a keyboard user starts on the first action
 #if DEBUG
@@ -144,11 +146,11 @@ internal sealed partial class MainWindow : Window
 
         if (ReferenceEquals(sender, ConfirmInput))
         {
-            _viewModel.ConfirmPassword = ConfirmInput.Password;
+            _viewModel.PasswordEntry.ConfirmPassword = ConfirmInput.Password;
         }
         else
         {
-            _viewModel.Password = PasswordInput.Password;
+            _viewModel.PasswordEntry.Password = PasswordInput.Password;
         }
     }
 
@@ -164,11 +166,11 @@ internal sealed partial class MainWindow : Window
 
         if (ReferenceEquals(sender, ConfirmVisibleInput))
         {
-            _viewModel.ConfirmPassword = ConfirmVisibleInput.Text;
+            _viewModel.PasswordEntry.ConfirmPassword = ConfirmVisibleInput.Text;
         }
         else
         {
-            _viewModel.Password = PasswordVisibleInput.Text;
+            _viewModel.PasswordEntry.Password = PasswordVisibleInput.Text;
         }
     }
 
@@ -179,7 +181,7 @@ internal sealed partial class MainWindow : Window
     private void OnShowPasswordChanged(object sender, RoutedEventArgs e)
     {
         bool show = IsShowingPassword;
-        SetBoxes(_viewModel.Password, _viewModel.ConfirmPassword);
+        SetBoxes(_viewModel.PasswordEntry.Password, _viewModel.PasswordEntry.ConfirmPassword);
         SwapVisibility(PasswordInput, PasswordVisibleInput, show);
         SwapVisibility(ConfirmInput, ConfirmVisibleInput, show);
 
@@ -199,16 +201,23 @@ internal sealed partial class MainWindow : Window
         hiddenBox.Visibility = showText ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>When the ViewModel changes the password (it clears it after a success), brings both boxes in line.</summary>
+    /// <summary>When the ViewModel changes a password (it clears both after a success), brings the boxes in line.</summary>
+    /// <param name="sender">The ViewModel of the password boxes.</param>
+    /// <param name="e">The name of the changed property.</param>
+    private void OnPasswordEntryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PasswordEntryViewModel.Password) or nameof(PasswordEntryViewModel.ConfirmPassword) && BoxesDifferFromViewModel())
+        {
+            SetBoxes(_viewModel.PasswordEntry.Password, _viewModel.PasswordEntry.ConfirmPassword);
+        }
+    }
+
+    /// <summary>Keeps the focus, the "Show password" box and the screen reader in step with the ViewModel.</summary>
     /// <param name="sender">The ViewModel.</param>
     /// <param name="e">The name of the changed property.</param>
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.Password) or nameof(MainViewModel.ConfirmPassword) && BoxesDifferFromViewModel())
-        {
-            SetBoxes(_viewModel.Password, _viewModel.ConfirmPassword);
-        }
-        else if (e.PropertyName == nameof(MainViewModel.State))
+        if (e.PropertyName == nameof(MainViewModel.State))
         {
             OnStateChanged();
         }
@@ -250,11 +259,11 @@ internal sealed partial class MainWindow : Window
     /// </remarks>
     private bool BoxesDifferFromViewModel()
     {
-        string shownPassword = IsShowingPassword ? _viewModel.Password : string.Empty;
-        string shownConfirmation = IsShowingPassword ? _viewModel.ConfirmPassword : string.Empty;
-        return PasswordInput.Password != _viewModel.Password
+        string shownPassword = IsShowingPassword ? _viewModel.PasswordEntry.Password : string.Empty;
+        string shownConfirmation = IsShowingPassword ? _viewModel.PasswordEntry.ConfirmPassword : string.Empty;
+        return PasswordInput.Password != _viewModel.PasswordEntry.Password
             || PasswordVisibleInput.Text != shownPassword
-            || ConfirmInput.Password != _viewModel.ConfirmPassword
+            || ConfirmInput.Password != _viewModel.PasswordEntry.ConfirmPassword
             || ConfirmVisibleInput.Text != shownConfirmation;
     }
 
