@@ -289,14 +289,20 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Writes a password box only when its text differs, so the box being typed in keeps its caret.</summary>
+    /// <summary>Writes a password box only when its text differs, and then leaves the caret at the end.</summary>
     /// <param name="box">The hidden password box.</param>
     /// <param name="text">The text it must hold.</param>
+    /// <remarks>
+    /// Setting <c>Password</c> puts the caret at the start, so after unticking "Show password" the next character landed
+    /// in front, unseen behind the dots (found 2026-12-19). <c>PasswordBox</c> has no <c>CaretIndex</c>, unlike
+    /// <c>TextBox</c>; the editing command behind Ctrl+End is the public way to move its caret.
+    /// </remarks>
     private static void SetHiddenBox(System.Windows.Controls.PasswordBox box, string text)
     {
         if (box.Password != text)
         {
             box.Password = text;
+            System.Windows.Documents.EditingCommands.MoveToDocumentEnd.Execute(null, box);
         }
     }
 

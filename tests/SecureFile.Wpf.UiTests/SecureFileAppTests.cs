@@ -128,10 +128,12 @@ public sealed class SecureFileAppTests : IDisposable
         ChooseFile(window, original);
 
         Find(window, "PasswordInput").Click();
-        Keyboard.Type("hello");
+        Keyboard.Type("hel");
         Find(window, "ShowPasswordCheck").Click();
+        Keyboard.Type("lo"); // typed while shown, so the hidden box is rewritten by code, which puts its caret at the start
         Find(window, "ShowPasswordCheck").Click(); // unticking puts the focus back in the hidden box
-        Keyboard.Press(VirtualKeyShort.END);
+
+        // No End key here: the caret must already be at the end, or the next character lands in front (2026-12-19).
         Keyboard.Type("x");
         Find(window, "ShowPasswordCheck").Click();
 

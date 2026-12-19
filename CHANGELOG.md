@@ -34,6 +34,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - A file held open by another program showed the generic I/O message on Linux and macOS (error 11 or 35); it now says
   the file is in use.
 - WPF: a second unexpected error while the "must close" message was open stacked another message and shutdown.
+- WPF: after typing with "Show password" ticked and then unticking it, the next characters went in front of the password
+  instead of at the end, unseen behind the dots.
 - Command line: after encrypting it said "Your original file was not changed", which some read as "it is protected
   now". It now says the unencrypted original is still there, as the windows do.
 - Two key-derivation cancel tests failed now and then under parallel load; they cancel from a thread of their own.
