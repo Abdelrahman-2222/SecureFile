@@ -1,8 +1,8 @@
 # Next step: copy-paste prompts for new chats (Stage 9.0b production gaps, then 9.4 demo video and the next release)
 
-Now (2026-12-19): the audit refactor and its bug fixes are in PR #21 (752 tests; no new features). After the merge comes
-`v0.1.0-beta4`, a quality release, with the steps in `docs/RELEASING.md`: move `[Unreleased]` in the changelog, change beta3
-to beta4 in the documents, tag, build, publish. It does not wait for Prompt A.
+Last finished (2026-12-19): the audit refactor and its bug fixes, merged as PR #21 (`7ce4521`, 752 tests, no new features),
+and the quality release `v0.1.0-beta4` made from it (plan row 9.6, `docs/RELEASING.md` "Release history").
+Next small job: the open Dependabot PRs (gitleaks-action 3, the test packages, and the Avalonia packages in one PR).
 
 Finished on 2026-11-25:
 - Stage 9.1-9.3 merged as PR #11 (`3cfb5b2`). CI on main green: the WPF FlaUI step (5/5) and the Linux/macOS-only
@@ -29,7 +29,7 @@ Finished on 2026-11-25:
 - [ ] **Usability (C6):** a person runs `docs/TESTPLAN.md` and the friends session in `docs/USABILITY.md`.
 - [ ] Decision C7 (code signing, with ADR-15 in Prompt A). C9 is done (first item).
 
-**Releases are kept (user decision, 2026-11-25):** `v0.1.0-beta1`, `v0.1.0-beta2` and `v0.1.0-beta3` stay published
+**Releases are kept (user decision, 2026-11-25):** `v0.1.0-beta1` to `v0.1.0-beta4` stay published
 on GitHub, with their tags, branches and zips, as the record of progress. Every later build is a new release next to
 them; never delete, edit or reuse an earlier tag or release, and never overwrite an earlier build in `artifacts/`
 (the publish scripts empty `artifacts/desktop` and `artifacts/cli`: move their contents to `artifacts/archive/` first).

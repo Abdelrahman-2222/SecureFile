@@ -23,7 +23,7 @@ body:
     attributes:
       label: SecureFile version
       description: Help → About (F1), or `securefile --version`.
-      placeholder: 0.1.0-beta3
+      placeholder: 0.1.0-beta4
     validations:
       required: true
   - type: input
